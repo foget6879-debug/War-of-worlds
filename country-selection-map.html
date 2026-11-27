@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>World Map — Country Selection</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <style>
+    :root {
+      --bg: #eef3f7;
+      --panel: rgba(255, 255, 255, 0.96);
+      --text: #1f2937;
+      --muted: #5f6b76;
+      --border: rgba(31, 41, 55, 0.12);
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.16);
+      --selected: #f59e0b;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); }
+    #app { position: relative; height: 100%; width: 100%; overflow: hidden; }
+    #map { height: 100%; width: 100%; background: #dbe7f1; }
+
+    .header {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 1000;
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+      pointer-events: none;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+    .title-card { padding: 14px 16px; min-width: 240px; }
+    .title-card h1 { margin: 0; font-size: 1.2rem; line-height: 1.2; }
+    .title-card p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+    .selection-card {
+      padding: 14px 16px;
+      min-width: 280px;
+      flex: 0 1 420px;
+    }
+    .selection-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .selection-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text);
+    }
+    .selection-name.empty { color: #6b7280; font-weight: 600; }
+    .selection-meta {
+      margin-top: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+
+    .status {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      z-index: 1000;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .leaflet-control-zoom a {
+      color: #1f2937 !important;
+    }
+    .leaflet-tooltip.country-tooltip {
+      background: rgba(255,255,255,0.96);
+      color: #1f2937;
+      border: 1px solid rgba(31,41,55,0.12);
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      padding: 4px 8px;
+      font-weight: 600;
+    }
+    .leaflet-tooltip.city-label {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: #1f2937;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 0;
+      text-shadow: 0 1px 2px #fff, 0 0 3px #fff, 0 0 6px #fff;
+    }
+    .leaflet-tooltip.city-label::before { display: none; }
+    .leaflet-tooltip-top.city-label { margin-top: -6px; }
+
+    .city-dot {
+      width: 8px;
+      height: 8px;
+      background: #1d4ed8;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px rgba(29,78,216,0.35);
+    }
+
+    @media (max-width: 720px) {
+      .header { flex-direction: column; top: 10px; left: 10px; right: 10px; gap: 8px; }
+      .title-card, .selection-card { min-width: 0; width: 100%; padding: 12px 14px; }
+      .selection-name { font-size: 1.2rem; }
+      .status { left: 10px; right: 10px; bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="header">
+      <div class="card title-card">
+        <h1>World Map</h1>
+        <p>Click a country to select it</p>
+      </div>
+      <div class="card selection-card" aria-live="polite">
+        <div class="selection-label">Selected country</div>
+        <div id="selectedName" class="selection-name empty">No country selected</div>
+        <div id="selectedMeta" class="selection-meta">Click any country on the map to highlight it.</div>
+      </div>
+    </div>
+    <div id="map"></div>
+    <div id="status" class="card status">Loading map data…</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var selectedNameEl = document.getElementById('selectedName');
+      var selectedMetaEl = document.getElementById('selectedMeta');
+      var statusEl = document.getElementById('status');
+
+      var map = L.map('map', {
+        center: [20, 0],
+        zoom: 2,
+        minZoom: 2,
+        maxZoom: 8,
+        worldCopyJump: false,
+        preferCanvas: true
+      });
+
+      // Clear, readable basemap
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(map);
+
+      var worldBounds = L.latLngBounds(L.latLng(-85, -180), L.latLng(85, 180));
+      map.setMaxBounds(worldBounds);
+      map.options.maxBoundsViscosity = 1.0;
+
+      var countriesLayer = null;
+      var citiesLayer = L.layerGroup().addTo(map);
+      var selectedLayer = null;
+      var capitalsByCode = {};
+
+      function defaultStyle() {
+        return {
+          color: '#5b7285',
+          weight: 1,
+          opacity: 0.9,
+          fillColor: '#8fb3c9',
+          fillOpacity: 0.25
+        };
+      }
+
+      function hoverStyle() {
+        return {
+          weight: 2,
+          color: '#2c5282',
+          fillOpacity: 0.4
+        };
+      }
+
+      function selectedStyle() {
+        return {
+          weight: 2.5,
+          color: '#b45309',
+          fillColor: '#f59e0b',
+          fillOpacity: 0.55
+        };
+      }
+
+      function getCountryName(feature) {
+        var p = feature.properties || {};
+        return p.name || p.ADMIN || p.NAME || p.admin || 'Unknown country';
+      }
+
+      function getCountryCode(feature) {
+        var p = feature.properties || {};
+        var code = p['ISO3166-1-Alpha-3'] || p.ISO_A3 || p.iso_a3 || p.ADM0_A3 || '';
+        if (code === '-99') return '';
+        return String(code).toUpperCase();
+      }
+
+      function setSelected(layer) {
+        if (selectedLayer && selectedLayer !== layer) {
+          countriesLayer.resetStyle(selectedLayer);
+        }
+        selectedLayer = layer;
+        layer.setStyle(selectedStyle());
+        if (layer.bringToFront) layer.bringToFront();
+
+        var feature = layer.feature || {};
+        var name = getCountryName(feature);
+        var code = getCountryCode(feature);
+        var capitalInfo = capitalsByCode[code];
+        var meta = [];
+        if (code) meta.push('Code: ' + code);
+        if (capitalInfo && capitalInfo.capital) meta.push('Capital: ' + capitalInfo.capital);
+        if (capitalInfo && capitalInfo.region) meta.push('Region: ' + capitalInfo.region);
+
+        selectedNameEl.textContent = name;
+        selectedNameEl.classList.remove('empty');
+        selectedMetaEl.textContent = meta.length ? meta.join(' · ') : 'Country selected on the map.';
+      }
+
+      function onEachCountry(feature, layer) {
+        var name = getCountryName(feature);
+        layer.bindTooltip(name, { sticky: true, className: 'country-tooltip', direction: 'top' });
+
+        layer.on({
+          mouseover: function (e) {
+            if (e.target !== selectedLayer) e.target.setStyle(hoverStyle());
+          },
+          mouseout: function (e) {
+            if (e.target !== selectedLayer) countriesLayer.resetStyle(e.target);
+          },
+          click: function (e) {
+            L.DomEvent.stopPropagation(e);
+            setSelected(e.target);
+          }
+        });
+      }
+
+      function addCityMarker(lat, lon, city, countryName) {
+        if (!isFinite(lat) || !isFinite(lon)) return;
+        var icon = L.divIcon({
+          className: '',
+          html: '<div class="city-dot" title="' + escapeHtml(city) + '"></div>',
+          iconSize: [8, 8],
+          iconAnchor: [4, 4]
+        });
+        var marker = L.marker([lat, lon], { icon: icon, keyboard: false });
+        marker.bindTooltip(city, {
+          permanent: true,
+          direction: 'top',
+          className: 'city-label',
+          offset: [0, -2]
+        });
+        marker.bindPopup('<strong>' + escapeHtml(city) + '</strong><br><span style="color:#5f6b76">' + escapeHtml(countryName || '') + '</span>');
+        marker.addTo(citiesLayer);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function normalizeCapitals(countries) {
+        countries.forEach(function (c) {
+          var code = (c.cca3 || '').toUpperCase();
+          if (!code) return;
+          var capital = Array.isArray(c.capital) && c.capital.length ? c.capital[0] : '';
+          var capLatLng = c.capitalInfo && Array.isArray(c.capitalInfo.latlng) && c.capitalInfo.latlng.length === 2
+            ? c.capitalInfo.latlng
+            : (Array.isArray(c.latlng) && c.latlng.length === 2 ? c.latlng : null);
+          capitalsByCode[code] = {
+            capital: capital,
+            latlng: capLatLng,
+            region: c.region || '',
+            country: c.name && c.name.common ? c.name.common : ''
+          };
+        });
+      }
+
+      function addCapitalsToMap() {
+        Object.keys(capitalsByCode).forEach(function (code) {
+          var info = capitalsByCode[code];
+          if (!info.capital || !info.latlng) return;
+          addCityMarker(info.latlng[0], info.latlng[1], info.capital, info.country);
+        });
+      }
+
+      function setStatus(msg, isError) {
+        statusEl.textContent = msg;
+        statusEl.style.color = isError ? '#b91c1c' : '';
+      }
+
+      // Load borders and capitals
+      var bordersUrl = 'https://cdn.jsdelivr.net/gh/johan/world.geo.json/countries.geo.json';
+      var capitalsUrl = 'https://restcountries.com/v3.1/all?fields=name,cca2,cca3,capital,capitalInfo,latlng,region';
+
+      Promise.all([
+        fetch(bordersUrl).then(function (r) { if (!r.ok) throw new Error('Borders failed'); return r.json(); }),
+        fetch(capitalsUrl).then(function (r) { if (!r.ok) throw new Error('Capitals failed'); return r.json(); }).catch(function () { return []; })
+      ]).then(function (results) {
+        var borders = results[0];
+        var capitals = results[1];
+
+        if (Array.isArray(capitals)) normalizeCapitals(capitals);
+
+        countriesLayer = L.geoJSON(borders, {
+          style: defaultStyle,
+          onEachFeature: onEachCountry
+        }).addTo(map);
+
+        addCapitalsToMap();
+        setStatus('Ready: click a country to select it. Major cities/capitals are shown on the map.');
+        setTimeout(function () { statusEl.style.display = 'none'; }, 3500);
+      }).catch(function (err) {
+        console.error(err);
+        setStatus('Failed to load map data. Please check your internet connection and reload.', true);
+      });
+
+      map.on('click', function () {
+        // clicking outside countries does not change selection; selection is explicit
+      });
+    })();
+  </script>
+</body>
+</html>

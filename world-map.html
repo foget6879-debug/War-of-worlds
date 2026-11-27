@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Strategic Operations Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <style>
+    :root {
+      --glass: #181b1f;
+      --glass2: #20242a;
+      --border: #323842;
+      --border-bright: #4a535d;
+      --text: #e6e9ee;
+      --muted: #9aa3b0;
+      --green: #365c43;
+      --red: #7d322b;
+      --gold: #9c7832;
+      --blue: #385875;
+      --shadow: none;
+      --r: 4px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; background: #14171a; color: var(--text); font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .num, .v, .s, .timer-text, .k { font-variant-numeric: tabular-nums; }
+    .mono { font-family: Consolas, "SFMono-Regular", "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+    #app { position: relative; width: 100%; height: 100%; }
+    #map { position: absolute; inset: 0; background: #14171a; }
+    .leaflet-container { background: #14171a !important; font-family: inherit; }
+    .daynight-overlay {
+      position: absolute; inset: 0; z-index: 450; pointer-events: none;
+      transition: background-color 1.2s linear;
+      mix-blend-mode: multiply;
+    }
+    .glass { background: var(--glass); backdrop-filter: none; border: 1px solid var(--border); border-radius: var(--r); box-shadow: none; }
+    .overlay { position: absolute; z-index: 1000; pointer-events: none; }
+    .overlay .interactive, .overlay button, .overlay input, .overlay select { pointer-events: auto; }
+
+    /* Top bar */
+    .topbar { top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+    .card { padding: 10px 12px; border-radius: 12px; }
+    .nation { display: flex; gap: 10px; align-items: center; min-width: 170px; }
+    .flag { width: 34px; height: 34px; border-radius: 2px; display: grid; place-items: center; background: #20242a; border: 1px solid #4a535d; font-size: .72rem; font-weight: 700; color: #cfd6de; letter-spacing: .03em; font-family: Consolas, "SFMono-Regular", monospace; }
+    .nname { font-weight: 600; font-size: .9rem; letter-spacing: .01em; }
+    .nsub { font-size: .68rem; color: var(--muted); }
+    .stat { min-width: 105px; flex: 1; }
+    .k { font-size: .61rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
+    .v { font-size: .92rem; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; font-family: Consolas, "SFMono-Regular", monospace; color: #e6e9ee; }
+    .s { font-size: .68rem; color: #8fa394; font-variant-numeric: tabular-nums; font-family: Consolas, "SFMono-Regular", monospace; }
+    .s.muted { color: var(--muted); }
+    .speeds { display: flex; gap: 4px; align-items: center; padding: 6px; }
+    .spd { width: 36px; height: 36px; border-radius: 2px; border: 1px solid #4a535d; background: #20242a; font-weight: 600; font-size: .73rem; color: var(--text); }
+    .spd:hover { background: #2a3038; }
+    .spd.active { background: #385875; border-color: #5f7f9b; color: #e6e9ee; }
+
+    /* Day/night badge */
+    .clock-card { min-width: 190px; }
+    .clock-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .phase-badge { font-size: .64rem; font-weight: 600; padding: 3px 8px; border-radius: 2px; border: 1px solid #4a535d; letter-spacing: .04em; text-transform: uppercase; }
+    .phase-day { color: #d6c49a; background: #2a2620; border-color: #6a5a3a; }
+    .phase-night { color: #b7c7d8; background: #202833; border-color: #4a6078; }
+    .mod-text { font-size: .66rem; color: var(--muted); margin-top: 4px; }
+
+    /* Side panels */
+    .left-panel { left: 10px; top: 86px; bottom: 10px; width: min(340px, calc(100vw - 20px)); display: flex; flex-direction: column; gap: 8px; }
+    .right-panel { right: 10px; top: 86px; bottom: 10px; width: min(340px, calc(100vw - 20px)); display: flex; flex-direction: column; gap: 8px; }
+    .panel { padding: 14px; overflow: auto; max-height: 100%; }
+    .panel h3 { font-size: .9rem; font-weight: 600; margin-bottom: 2px; letter-spacing: .01em; color: #e6e9ee; }
+    .panel p { font-size: .74rem; color: var(--muted); margin-bottom: 10px; line-height: 1.45; }
+    .section-title { font-size: .65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; margin: 10px 0 6px; border-bottom: 1px solid #323842; padding-bottom: 4px; }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item { background: #20242a; border: 1px solid #323842; border-radius: 2px; padding: 10px; }
+    .item-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .item-name { font-size: .82rem; font-weight: 600; }
+    .item-sub { font-size: .71rem; color: var(--muted); margin-top: 2px; }
+    .pill { font-size: .63rem; font-weight: 600; padding: 2px 7px; border-radius: 2px; border: 1px solid #4a535d; color: #c5ced8; background: #262c33; text-transform: uppercase; letter-spacing: .04em; }
+    .pill.player { color: #c9d8cd; background: #243128; border-color: #4a6752; }
+    .pill.enemy { color: #d8c2bf; background: #332523; border-color: #7a4a45; }
+
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .btn { padding: 7px 10px; border-radius: 2px; font-size: .73rem; font-weight: 600; border: 1px solid #4a535d; background: #20242a; color: var(--text); }
+    .btn:hover:not(:disabled) { background: #2a3038; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.good { background: #365c43; border-color: #527a60; color: #e6e9ee; }
+    .btn.warn { background: #5a4720; border-color: #9c7832; color: #e6e9ee; }
+    .btn.danger { background: #7d322b; border-color: #99514a; color: #e6e9ee; }
+
+    .field { width: 100%; padding: 8px 10px; border-radius: 2px; border: 1px solid #4a535d; background: #14171a; color: var(--text); font-size: .8rem; }
+    .field:focus { outline: 1px solid #6b7f92; border-color: #6b7f92; }
+    .field-row { display: flex; gap: 6px; margin-top: 8px; }
+    .field-row .field { flex: 1; }
+
+    .progress { height: 8px; background: #14171a; border: 1px solid #323842; border-radius: 0; overflow: hidden; margin-top: 8px; }
+    .progress > span { display: block; height: 100%; background: #385875; width: 0%; transition: width .2s linear; }
+    .progress.green > span { background: #365c43; }
+    .progress.red > span { background: #7d322b; }
+    .timer-text { font-size: .7rem; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; font-family: Consolas, "SFMono-Regular", monospace; }
+
+    /* Brigade markers */
+    .brigade-icon { background: transparent !important; border: none !important; }
+    .brigade-marker {
+      min-width: 58px; padding: 3px 6px; border-radius: 2px; font-size: 10px; font-weight: 600;
+      color: #e6e9ee; text-align: center; border: 1px solid #697481;
+      box-shadow: none; white-space: nowrap; transform: translate(-50%, -50%);
+      font-family: Consolas, "SFMono-Regular", monospace; letter-spacing: .01em;
+    }
+    .brigade-marker.player { background: #2c4635; border-color: #6b8a73; }
+    .brigade-marker.enemy { background: #5a2d29; border-color: #94615d; }
+    .brigade-marker.selected { outline: 2px solid #9c7832; outline-offset: 1px; }
+    .brigade-marker small { display: block; font-size: 9px; font-weight: 500; opacity: .92; }
+
+    .city-icon { background: transparent !important; border: none !important; }
+    .city-dot {
+      width: 10px; height: 10px; border-radius: 50%; border: 2px solid #dce2e8;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.5); transform: translate(-50%, -50%);
+    }
+    .city-dot.capital { width: 13px; height: 13px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 0 3px rgba(156,120,50,.18); }
+    .city-label { color: #edf1f4; font-size: 10px; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.95); white-space: nowrap; margin-top: 2px; transform: translateX(-50%); font-family: "Segoe UI", Arial, sans-serif; }
+
+    .hint { font-size: .72rem; color: #b8c2cc; line-height: 1.45; padding: 8px 10px; border-radius: 2px; background: #20242a; border: 1px solid #323842; }
+
+    /* Hangar / R&D */
+    .hangar-btn { padding: 0 14px; font-size: .73rem; font-weight: 600; border: 1px solid #4a535d; background: #20242a; color: #e6e9ee; border-radius: 2px; white-space: nowrap; }
+    .hangar-btn:hover { background: #2a3038; }
+    .hangar-overlay {
+      position: absolute; inset: 0; z-index: 1200; display: none; pointer-events: none;
+      padding: 20px; align-items: center; justify-content: center;
+    }
+    .hangar-overlay.visible { display: flex; }
+    .hangar-panel {
+      width: min(1180px, 100%); max-height: 100%; overflow: auto; pointer-events: auto;
+      border: 1px solid #4a535d; background: #181b1f; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .hangar-bg {
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(20,23,26,.72), rgba(20,23,26,.82)),
+        repeating-linear-gradient(90deg, transparent 0, transparent 119px, rgba(90,100,110,.08) 120px),
+        linear-gradient(180deg, #3a4149 0%, #2b3138 18%, #23282e 45%, #1a1f24 100%);
+    }
+    .hangar-bg::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 140px; pointer-events: none;
+      background:
+        repeating-linear-gradient(90deg, rgba(120,130,140,.10) 0, rgba(120,130,140,.10) 2px, transparent 2px, transparent 80px),
+        linear-gradient(180deg, rgba(80,90,100,.18), transparent);
+    }
+    .hangar-bg::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none;
+      background: linear-gradient(180deg, transparent, rgba(70,75,80,.12) 40%, rgba(55,60,65,.18));
+      border-top: 1px solid rgba(120,130,140,.08);
+    }
+    .hangar-header {
+      position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;
+      padding: 16px 18px; border-bottom: 1px solid #323842; background: rgba(24,27,31,.88);
+    }
+    .hangar-header h2 { font-size: 1rem; font-weight: 600; letter-spacing: .01em; margin: 0; }
+    .hangar-header p { font-size: .74rem; color: var(--muted); margin-top: 4px; max-width: 720px; line-height: 1.45; }
+    .hangar-close { padding: 7px 12px; border: 1px solid #4a535d; background: #20242a; color: #e6e9ee; border-radius: 2px; font-size: .73rem; font-weight: 600; }
+    .hangar-close:hover { background: #2a3038; }
+    .hangar-body { position: relative; z-index: 1; display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; padding: 14px; }
+    .hangar-card { background: rgba(24,27,31,.92); border: 1px solid #323842; padding: 14px; }
+    .hangar-card h3 { font-size: .84rem; font-weight: 600; margin-bottom: 4px; color: #e6e9ee; }
+    .hangar-card p { font-size: .73rem; color: var(--muted); margin-bottom: 10px; line-height: 1.45; }
+    .hangar-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .filter-btn { padding: 6px 10px; border: 1px solid #4a535d; background: #20242a; color: #cfd6de; font-size: .71rem; font-weight: 600; border-radius: 2px; }
+    .filter-btn.active { background: #385875; border-color: #5f7f9b; color: #e6e9ee; }
+    .hangar-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .hangar-item { background: #20242a; border: 1px solid #323842; padding: 12px; }
+    .hangar-item-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .hangar-item h4 { font-size: .82rem; font-weight: 600; margin: 0; color: #e6e9ee; }
+    .hangar-item .desc { font-size: .72rem; color: var(--muted); margin-top: 4px; line-height: 1.45; min-height: 2.9em; }
+    .status-pill { font-size: .62rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border: 1px solid #4a535d; background: #262c33; color: #c5ced8; white-space: nowrap; }
+    .status-pill.locked { color: #d8c2bf; background: #332523; border-color: #7a4a45; }
+    .status-pill.researching, .status-pill.producing { color: #d6c49a; background: #2a2620; border-color: #6a5a3a; }
+    .status-pill.ready { color: #c9d8cd; background: #243128; border-color: #4a6752; }
+    .hangar-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .hangar-actions .btn { flex: 1; min-width: 120px; }
+    .hangar-progress { margin-top: 10px; }
+    .hangar-progress .bar { height: 8px; background: #14171a; border: 1px solid #323842; overflow: hidden; }
+    .hangar-progress .bar > span { display: block; height: 100%; width: 0%; background: #385875; transition: width .15s linear; }
+    .hangar-progress .bar.green > span { background: #365c43; }
+    .hangar-progress .meta { margin-top: 4px; font-size: .69rem; color: var(--muted); font-family: Consolas, "SFMono-Regular", monospace; font-variant-numeric: tabular-nums; }
+    .readout-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .readout-stat { background: #20242a; border: 1px solid #323842; padding: 10px; }
+    .readout-stat .k { font-size: .61rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
+    .readout-stat .v { font-size: .95rem; font-weight: 600; margin-top: 2px; font-family: Consolas, "SFMono-Regular", monospace; font-variant-numeric: tabular-nums; color: #e6e9ee; }
+    .readout-log { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow: auto; }
+    .log-entry { background: #20242a; border: 1px solid #323842; padding: 9px; font-size: .72rem; line-height: 1.45; }
+    .log-entry .time { color: #9aa3b0; font-family: Consolas, "SFMono-Regular", monospace; font-size: .67rem; margin-bottom: 2px; }
+    .hangar-flash { animation: hangarFlash .35s ease; }
+    @keyframes hangarFlash { from { background-color: #2a3440; } to { background-color: #20242a; } }
+
+    @media (max-width: 1100px) {
+      .left-panel, .right-panel { top: auto; bottom: 10px; max-height: 42vh; width: calc(50% - 14px); }
+      .left-panel { left: 10px; }
+      .right-panel { right: 10px; }
+      .hangar-body { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .topbar { top: 8px; left: 8px; right: 8px; }
+      .left-panel, .right-panel { left: 8px; right: 8px; width: auto; max-height: 34vh; }
+      .left-panel { bottom: calc(34vh + 16px); top: auto; }
+      .right-panel { bottom: 8px; top: auto; }
+      .hangar-overlay { padding: 8px; }
+      .hangar-grid, .readout-stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="map"></div>
+    <div id="dayNightOverlay" class="daynight-overlay"></div>
+
+    <div class="overlay topbar">
+      <div class="glass card nation interactive">
+        <div class="flag" id="hudFlag">—</div>
+        <div><div class="nname" id="hudNation">No Nation Selected</div><div class="nsub">National Command</div></div>
+      </div>
+      <div class="glass card stat interactive"><div class="k">National Treasury</div><div class="v" id="hudTreasury">$0</div><div class="s" id="hudIncome">+$0 / sec</div></div>
+      <div class="glass card stat interactive"><div class="k">Active Personnel</div><div class="v" id="hudManpower">0</div><div class="s muted">Reserve manpower</div></div>
+      <div class="glass card stat interactive"><div class="k">Controlled Territory</div><div class="v" id="hudControl">0.0%</div><div class="s muted" id="hudOwned">0 territories</div></div>
+      <div class="glass card clock-card interactive">
+        <div class="clock-row"><div><div class="k">Operational Time</div><div class="v mono" id="hudClock">Day 1 06:00</div></div><div class="phase-badge phase-day" id="hudPhase">Day</div></div>
+        <div class="mod-text" id="hudModifier">Movement normal · Production normal</div>
+      </div>
+      <div class="glass speeds interactive">
+        <button class="spd" id="pauseBtn" type="button">||</button>
+        <button class="spd active" id="s1Btn" type="button">1x</button>
+        <button class="spd" id="s2Btn" type="button">2x</button>
+        <button class="spd" id="s3Btn" type="button">3x</button>
+      </div>
+      <button class="glass hangar-btn interactive" id="openHangarBtn" type="button">Hangar / R&amp;D</button>
+    </div>
+
+    <div class="overlay left-panel">
+      <div class="glass panel interactive" id="selectionPanel">
+        <h3>Nation Dossier</h3>
+        <p>Review a nation’s standing before assuming command. Click a country on the map to inspect its dossier.</p>
+        <div id="selectionInfo" class="hint">No nation selected.</div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn good" id="playBtn" type="button" disabled>Assume Command</button>
+          <button class="btn" id="cancelSelectBtn" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <div class="glass panel interactive" id="cityPanel" style="display:none;">
+        <h3 id="cityTitle">City</h3>
+        <p id="cityDesc">Select a friendly city to manage garrison, production, and deployments.</p>
+        <div id="cityStats" class="hint"></div>
+
+        <div class="section-title">Deploy Brigade</div>
+        <div class="field-row">
+          <input class="field interactive" id="brigadeNameInput" placeholder="Unit designation" maxlength="24">
+          <select class="field interactive" id="brigadeTypeInput" style="max-width:130px;">
+            <option value="Infantry">Infantry</option>
+            <option value="Mechanized">Mechanized</option>
+            <option value="Recon">Recon</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <input class="field interactive" id="brigadeSizeInput" type="number" min="50" max="500" value="150">
+          <button class="btn good interactive" id="createBrigadeBtn" type="button">Deploy</button>
+        </div>
+        <div class="timer-text" id="createCostText">Cost: $200 · 20s</div>
+
+        <div class="section-title">Production Queue</div>
+        <div id="queueList" class="list"></div>
+      </div>
+    </div>
+
+    <div class="overlay right-panel">
+      <div class="glass panel interactive" id="brigadePanel">
+        <h3 id="brigadeTitle">Field Units</h3>
+        <p id="brigadeDesc">Select a unit to issue orders. Click the map or an enemy city to set a movement/attack objective.</p>
+        <div id="brigadeInfo" class="hint">No unit selected.</div>
+        <div id="brigadeEditor" style="display:none;">
+          <div class="section-title">Edit Unit</div>
+          <div class="field-row">
+            <input class="field interactive" id="editBrigadeName" maxlength="24">
+            <button class="btn interactive" id="renameBrigadeBtn" type="button">Rename</button>
+          </div>
+          <div class="field-row">
+            <select class="field interactive" id="mergeTargetSelect"></select>
+            <button class="btn warn interactive" id="mergeBrigadeBtn" type="button">Merge</button>
+          </div>
+          <div class="field-row">
+            <input class="field interactive" id="splitSizeInput" type="number" min="25" value="50">
+            <button class="btn interactive" id="splitBrigadeBtn" type="button">Split</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn danger interactive" id="cancelMoveBtn" type="button">Cancel Order</button>
+          </div>
+        </div>
+        <div class="section-title">Active Units</div>
+        <div id="brigadeList" class="list"></div>
+      </div>
+
+      <div class="glass panel interactive" id="logPanel" style="max-height:220px;">
+        <h3>Operations Log</h3>
+        <p>Recent reports and command activity.</p>
+        <div id="logList" class="list"></div>
+      </div>
+    </div>
+    <div class="hangar-overlay" id="hangarOverlay" aria-hidden="true">
+      <div class="hangar-panel hangar-bg" role="dialog" aria-modal="true" aria-label="Hangar and Research Facility">
+        <div class="hangar-header">
+          <div>
+            <h2>Hangar / Defense Logistics &amp; R&amp;D</h2>
+            <p>Industrial procurement, research, and personnel readiness facility. Research prerequisites must be completed before restricted equipment enters production or supply.</p>
+          </div>
+          <button class="hangar-close interactive" id="closeHangarBtn" type="button">Close</button>
+        </div>
+        <div class="hangar-body">
+          <section class="hangar-card">
+            <h3>Operations &amp; Procurement</h3>
+            <p>Select a category, initiate research, and queue procurement or training. Timers respect Pause, 1x, 2x, and 3x command tempo.</p>
+            <div class="hangar-filters" id="hangarFilters">
+              <button class="filter-btn active interactive" data-filter="all" type="button">All</button>
+              <button class="filter-btn interactive" data-filter="armor" type="button">Armor / Tanks</button>
+              <button class="filter-btn interactive" data-filter="equipment" type="button">Equipment</button>
+              <button class="filter-btn interactive" data-filter="personnel" type="button">Personnel</button>
+              <button class="filter-btn interactive" data-filter="ammunition" type="button">Ammunition</button>
+            </div>
+            <div class="hangar-grid" id="hangarGrid"></div>
+          </section>
+          <aside class="hangar-card">
+            <h3>Operations Readout &amp; Log</h3>
+            <p>Live status, available stock, and chronological action record.</p>
+            <div class="readout-stats">
+              <div class="readout-stat"><div class="k">Tanks Ready</div><div class="v" id="stockTanks">0</div></div>
+              <div class="readout-stat"><div class="k">Equipment Sets</div><div class="v" id="stockEquipment">0</div></div>
+              <div class="readout-stat"><div class="k">Personnel Ready</div><div class="v" id="stockPersonnel">0</div></div>
+              <div class="readout-stat"><div class="k">Ammunition Stock</div><div class="v" id="stockAmmo">0</div></div>
+            </div>
+            <div class="item" style="margin-bottom:10px;">
+              <div class="k">Current Operation</div>
+              <div class="item-name" id="hangarCurrentOp" style="margin-top:4px;font-size:.8rem;">No active operation selected.</div>
+              <div class="timer-text" id="hangarCurrentMeta">Standby.</div>
+            </div>
+            <div class="section-title" style="margin-top:0;">Action Log</div>
+            <div class="readout-log" id="hangarLog"></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Map ---
+      var canvasRenderer = L.canvas({ padding: 0.5, tolerance: 2 });
+      var map = L.map('map', {
+        center: [20, 10], zoom: 3, minZoom: 1, maxZoom: 15,
+        worldCopyJump: false, zoomControl: true, preferCanvas: true, renderer: canvasRenderer,
+        fadeAnimation: false, markerZoomAnimation: false, zoomAnimation: true,
+        updateWhenIdle: true, updateWhenZooming: false, inertia: true, maxBoundsViscosity: 1.0
+      });
+      var WORLD_BOUNDS = L.latLngBounds(L.latLng(-85, -180), L.latLng(85, 180));
+      map.setMaxBounds(WORLD_BOUNDS);
+      function clampToBounds() {
+        var size = map.getSize();
+        if (!size || !size.x || !size.y) return;
+        var c = map.getCenter();
+        var lat = Math.max(-60, Math.min(60, c.lat || 0));
+        var span = Math.max(200, Math.min(size.x, size.y));
+        var maxZoom = Math.floor(Math.log2((156543.03392 * Math.cos(lat * Math.PI / 180)) / (3000 / span)));
+        maxZoom = Math.max(2, Math.min(22, maxZoom));
+        if (map.getMaxZoom() !== maxZoom) map.setMaxZoom(maxZoom);
+        if (map.getZoom() > maxZoom) map.setZoom(maxZoom, { animate: false });
+        map.panInsideBounds(WORLD_BOUNDS, { animate: false });
+      }
+      map.whenReady(clampToBounds);
+      map.on('resize', function () { map.invalidateSize(); clampToBounds(); });
+      map.on('moveend', clampToBounds);
+      map.on('zoomend', clampToBounds);
+
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19, maxNativeZoom: 19, updateWhenIdle: true, updateWhenZooming: false, keepBuffer: 4, crossOrigin: true,
+        attribution: 'Tiles &copy; Esri'
+      }).addTo(map);
+      map.getContainer().addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+      // --- Utils ---
+      function getName(p) { return p.name || p.ADMIN || p.admin || p.NAME || 'Unknown'; }
+      function getCode(p, f) { var c = String(p['ISO3166-1-Alpha-3'] || p.ISO_A3 || p.iso_a3 || p.ADM0_A3 || p.id || (f && f.id) || '').toUpperCase(); return c === '-99' ? '' : c; }
+      function getCca2(p) { return String(p['ISO3166-1-Alpha-2'] || p.ISO_A2 || p.iso_a2 || '').toUpperCase(); }
+      function fmt(n) { return Math.floor(n).toLocaleString('en-US'); }
+      function money(n) { return '$' + fmt(n); }
+      function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; } return Math.abs(h); }
+      function flagEmoji(cca2) { if (!cca2 || cca2.length !== 2 || /[^A-Z]/.test(cca2)) return '—'; return cca2; }
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+      function uid() { return 'id_' + Math.random().toString(36).slice(2, 10); }
+      function distKm(a, b) { return map.distance(a, b) / 1000; }
+
+      // --- DOM ---
+      var dayNightOverlay = document.getElementById('dayNightOverlay');
+      var hudFlag = document.getElementById('hudFlag');
+      var hudNation = document.getElementById('hudNation');
+      var hudTreasury = document.getElementById('hudTreasury');
+      var hudIncome = document.getElementById('hudIncome');
+      var hudManpower = document.getElementById('hudManpower');
+      var hudControl = document.getElementById('hudControl');
+      var hudOwned = document.getElementById('hudOwned');
+      var hudClock = document.getElementById('hudClock');
+      var hudPhase = document.getElementById('hudPhase');
+      var hudModifier = document.getElementById('hudModifier');
+      var pauseBtn = document.getElementById('pauseBtn');
+      var s1Btn = document.getElementById('s1Btn');
+      var s2Btn = document.getElementById('s2Btn');
+      var s3Btn = document.getElementById('s3Btn');
+      var selectionPanel = document.getElementById('selectionPanel');
+      var selectionInfo = document.getElementById('selectionInfo');
+      var playBtn = document.getElementById('playBtn');
+      var cancelSelectBtn = document.getElementById('cancelSelectBtn');
+      var cityPanel = document.getElementById('cityPanel');
+      var cityTitle = document.getElementById('cityTitle');
+      var cityDesc = document.getElementById('cityDesc');
+      var cityStats = document.getElementById('cityStats');
+      var brigadeNameInput = document.getElementById('brigadeNameInput');
+      var brigadeTypeInput = document.getElementById('brigadeTypeInput');
+      var brigadeSizeInput = document.getElementById('brigadeSizeInput');
+      var createBrigadeBtn = document.getElementById('createBrigadeBtn');
+      var createCostText = document.getElementById('createCostText');
+      var queueList = document.getElementById('queueList');
+      var brigadeTitle = document.getElementById('brigadeTitle');
+      var brigadeDesc = document.getElementById('brigadeDesc');
+      var brigadeInfo = document.getElementById('brigadeInfo');
+      var brigadeEditor = document.getElementById('brigadeEditor');
+      var editBrigadeName = document.getElementById('editBrigadeName');
+      var renameBrigadeBtn = document.getElementById('renameBrigadeBtn');
+      var mergeTargetSelect = document.getElementById('mergeTargetSelect');
+      var mergeBrigadeBtn = document.getElementById('mergeBrigadeBtn');
+      var splitSizeInput = document.getElementById('splitSizeInput');
+      var splitBrigadeBtn = document.getElementById('splitBrigadeBtn');
+      var cancelMoveBtn = document.getElementById('cancelMoveBtn');
+      var brigadeList = document.getElementById('brigadeList');
+      var logList = document.getElementById('logList');
+      var openHangarBtn = document.getElementById('openHangarBtn');
+      var closeHangarBtn = document.getElementById('closeHangarBtn');
+      var hangarOverlay = document.getElementById('hangarOverlay');
+      var hangarGrid = document.getElementById('hangarGrid');
+      var hangarFilters = document.getElementById('hangarFilters');
+      var hangarLog = document.getElementById('hangarLog');
+      var hangarCurrentOp = document.getElementById('hangarCurrentOp');
+      var hangarCurrentMeta = document.getElementById('hangarCurrentMeta');
+      var stockTanks = document.getElementById('stockTanks');
+      var stockEquipment = document.getElementById('stockEquipment');
+      var stockPersonnel = document.getElementById('stockPersonnel');
+      var stockAmmo = document.getElementById('stockAmmo');
+
+      // --- State ---
+      var PHASE = { SELECT: 'select', PLAY: 'play' };
+      var phase = PHASE.SELECT;
+      var countriesLayer = null;
+      var selectedCountryCode = null;
+      var playerCode = null;
+      var selectedCityId = null;
+      var selectedBrigadeId = null;
+      var countries = {}; // code -> {code,name,cca2,owner,cities:[]}
+      var cities = {}; // id -> city
+      var brigades = {}; // id -> brigade
+      var queues = []; // production queue items
+      var logs = [];
+      var totalCountries = 0;
+      var game = { treasury: 5000, manpower: 1000, income: 0, paused: false, speed: 1, lastTs: 0, daySeconds: 6 * 3600, day: 1 }; // start 06:00
+      var DAY_LENGTH = 480; // seconds at 1x
+      var cityLayer = L.layerGroup().addTo(map);
+      var brigadeLayer = L.layerGroup().addTo(map);
+      var pathLayer = L.layerGroup().addTo(map);
+
+      function log(msg) {
+        logs.unshift({ t: formatClock(game.daySeconds, game.day), msg: msg });
+        logs = logs.slice(0, 8);
+        renderLogs();
+      }
+      function renderLogs() {
+        logList.innerHTML = logs.length ? logs.map(function (l) {
+          return '<div class="item"><div class="item-sub">' + l.t + '</div><div class="item-name" style="font-size:.78rem;font-weight:600;">' + l.msg + '</div></div>';
+        }).join('') : '<div class="hint">No events yet.</div>';
+      }
+
+      function getDayPhase(sec) {
+        var h = (sec % 86400) / 3600;
+        if (h >= 5 && h < 7) return { name: 'Dawn', cls: 'phase-day', move: 0.95, atk: 1.0, prod: 1.0 };
+        if (h >= 7 && h < 18) return { name: 'Day', cls: 'phase-day', move: 1.0, atk: 1.0, prod: 1.0 };
+        if (h >= 18 && h < 20) return { name: 'Dusk', cls: 'phase-day', move: 0.95, atk: 0.98, prod: 1.0 };
+        return { name: 'Night', cls: 'phase-night', move: 0.75, atk: 0.9, prod: 0.9 };
+      }
+      function formatClock(sec, day) {
+        var s = ((sec % 86400) + 86400) % 86400;
+        var h = Math.floor(s / 3600);
+        var m = Math.floor((s % 3600) / 60);
+        return 'Day ' + day + ' ' + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+      }
+
+      function updateDayNightVisual() {
+        var p = getDayPhase(game.daySeconds);
+        hudClock.textContent = formatClock(game.daySeconds, game.day);
+        hudPhase.textContent = p.name;
+        hudPhase.className = 'phase-badge ' + p.cls;
+        hudModifier.textContent = 'Movement x' + p.move.toFixed(2) + ' · Combat x' + p.atk.toFixed(2) + ' · Production x' + p.prod.toFixed(2);
+        var overlay = 'rgba(0,0,0,0)';
+        if (p.name === 'Night') overlay = 'rgba(28, 36, 52, 0.22)';
+        else if (p.name === 'Dawn') overlay = 'rgba(120, 95, 70, 0.08)';
+        else if (p.name === 'Dusk') overlay = 'rgba(110, 78, 58, 0.10)';
+        else overlay = 'rgba(255, 248, 230, 0.02)';
+        dayNightOverlay.style.background = overlay;
+      }
+
+      // --- Data setup ---
+      function ensureCountry(feature) {
+        var p = feature.properties || {};
+        var code = getCode(p, feature);
+        if (!code) return null;
+        if (countries[code]) return countries[code];
+        var name = getName(p);
+        var c = { code: code, name: name, cca2: getCca2(p), owner: 'neutral', cityIds: [], feature: feature };
+        countries[code] = c;
+        return c;
+      }
+
+      function makeCity(countryCode, name, latlng, isCapital) {
+        var id = uid();
+        var city = {
+          id: id, countryCode: countryCode, name: name, latlng: latlng, isCapital: !!isCapital,
+          owner: 'neutral', garrison: isCapital ? 180 : 100, defense: isCapital ? 1.2 : 1.0,
+          income: isCapital ? 35 : 18, captureProgress: 0, siegeBy: null, marker: null
+        };
+        cities[id] = city;
+        countries[countryCode].cityIds.push(id);
+        return city;
+      }
+
+      function createCitiesForFeature(feature, layer) {
+        var c = ensureCountry(feature);
+        if (!c) return;
+        var bounds = layer.getBounds();
+        var center = bounds.getCenter();
+        // Capital at center
+        makeCity(c.code, c.name + ' Capital', [center.lat, center.lng], true);
+        // One secondary city offset deterministically
+        var h = hash(c.code);
+        var latOff = ((h % 100) / 100 - 0.5) * Math.min(6, (bounds.getNorth() - bounds.getSouth()) * 0.4);
+        var lngOff = (((h / 100) % 100) / 100 - 0.5) * Math.min(8, (bounds.getEast() - bounds.getWest()) * 0.4);
+        var c2 = L.latLng(clamp(center.lat + latOff, -70, 80), clamp(center.lng + lngOff, -179, 179));
+        makeCity(c.code, c.name + ' City', [c2.lat, c2.lng], false);
+      }
+
+      function addCityMarkers() {
+        cityLayer.clearLayers();
+        Object.keys(cities).forEach(function (id) {
+          var city = cities[id];
+          var ownerColor = city.owner === 'player' ? '#4f7a5a' : city.owner === 'enemy' ? '#8f4a43' : '#8b949e';
+          var icon = L.divIcon({
+            className: 'city-icon',
+            html: '<div style="position:relative"><div class="city-dot ' + (city.isCapital ? 'capital' : '') + '" style="background:' + ownerColor + '"></div><div class="city-label">' + city.name.replace(/"/g,'&quot;') + '</div></div>',
+            iconSize: [0,0]
+          });
+          var m = L.marker(city.latlng, { icon: icon, interactive: true, keyboard: false });
+          m.on('click', function (e) { L.DomEvent.stopPropagation(e); onCityClick(city.id); });
+          m.on('contextmenu', function (e) { L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e); onCityClick(city.id); });
+          m.addTo(cityLayer);
+          city.marker = m;
+        });
+      }
+
+      function updateCityMarker(city) {
+        if (!city.marker) return;
+        var ownerColor = city.owner === 'player' ? '#4f7a5a' : city.owner === 'enemy' ? '#8f4a43' : '#8b949e';
+        city.marker.setIcon(L.divIcon({
+          className: 'city-icon',
+          html: '<div style="position:relative"><div class="city-dot ' + (city.isCapital ? 'capital' : '') + '" style="background:' + ownerColor + '"></div><div class="city-label">' + city.name.replace(/"/g,'&quot;') + '</div></div>',
+          iconSize: [0,0]
+        }));
+      }
+
+      // --- Brigades ---
+      function brigadeSpeed(type) {
+        if (type === 'Mechanized') return 55; // km per game-hour base
+        if (type === 'Recon') return 75;
+        return 45; // Infantry
+      }
+      function brigadeCost(type, size) {
+        var base = type === 'Mechanized' ? 2.2 : type === 'Recon' ? 1.6 : 1.2;
+        return { money: Math.floor(120 + size * base), manpower: Math.floor(size), time: Math.floor(12 + size * 0.08 + (type === 'Mechanized' ? 8 : type === 'Recon' ? 4 : 0)) };
+      }
+
+      function createBrigade(opts) {
+        var id = uid();
+        var b = {
+          id: id, name: opts.name, type: opts.type, owner: opts.owner, troops: opts.troops,
+          latlng: L.latLng(opts.latlng[0], opts.latlng[1]), targetLatLng: null, targetCityId: null,
+          moving: false, marker: null, pathLine: null
+        };
+        brigades[id] = b;
+        renderBrigade(b);
+        return b;
+      }
+
+      function renderBrigade(b) {
+        if (b.marker) brigadeLayer.removeLayer(b.marker);
+        var cls = b.owner === 'player' ? 'player' : 'enemy';
+        var sel = selectedBrigadeId === b.id ? ' selected' : '';
+        var icon = L.divIcon({
+          className: 'brigade-icon',
+          html: '<div class="brigade-marker ' + cls + sel + '">' + b.name.replace(/</g,'&lt;') + '<small>' + b.type + ' · ' + fmt(b.troops) + '</small></div>',
+          iconSize: [0,0]
+        });
+        b.marker = L.marker(b.latlng, { icon: icon, interactive: true, keyboard: false });
+        b.marker.on('click', function (e) { L.DomEvent.stopPropagation(e); onBrigadeClick(b.id); });
+        b.marker.on('contextmenu', function (e) { L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e); onBrigadeClick(b.id); });
+        b.marker.addTo(brigadeLayer);
+        renderBrigadePath(b);
+      }
+
+      function renderBrigadePath(b) {
+        if (b.pathLine) { pathLayer.removeLayer(b.pathLine); b.pathLine = null; }
+        if (b.moving && b.targetLatLng) {
+          b.pathLine = L.polyline([b.latlng, b.targetLatLng], { color: b.owner === 'player' ? '#5f8a68' : '#a05a53', weight: 2, dashArray: '6 6', opacity: 0.85 }).addTo(pathLayer);
+        }
+      }
+
+      function removeBrigade(id) {
+        var b = brigades[id]; if (!b) return;
+        if (b.marker) brigadeLayer.removeLayer(b.marker);
+        if (b.pathLine) pathLayer.removeLayer(b.pathLine);
+        delete brigades[id];
+        if (selectedBrigadeId === id) selectedBrigadeId = null;
+      }
+
+      // --- UI rendering ---
+      function renderSelection() {
+        if (phase !== PHASE.SELECT) { selectionPanel.style.display = 'none'; return; }
+        selectionPanel.style.display = 'block';
+        if (!selectedCountryCode || !countries[selectedCountryCode]) {
+          selectionInfo.innerHTML = 'No nation selected. Select a country on the map to review its dossier.';
+          playBtn.disabled = true; playBtn.textContent = 'Assume Command';
+          return;
+        }
+        var c = countries[selectedCountryCode];
+        var ownedCities = c.cityIds.length;
+        selectionInfo.innerHTML =
+          '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+            '<div><div style="font-size:1rem;font-weight:700;color:#e7ecef;">' + c.name + '</div>' +
+            '<div style="font-size:.72rem;color:#a3adb7;margin-top:2px;">National Dossier · ' + (c.cca2 ? c.cca2 : c.code) + '</div></div>' +
+            '<div class="pill player">Ready</div>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">' +
+            '<div class="item" style="padding:8px;"><div class="k">Starting Treasury</div><div class="v">$5,000</div></div>' +
+            '<div class="item" style="padding:8px;"><div class="k">Active Personnel</div><div class="v">1,200</div></div>' +
+            '<div class="item" style="padding:8px;"><div class="k">Cities</div><div class="v">' + ownedCities + '</div></div>' +
+            '<div class="item" style="padding:8px;"><div class="k">Classification</div><div class="v" style="font-size:.78rem;font-family:Segoe UI,Arial,sans-serif;">Regional Power</div></div>' +
+          '</div>' +
+          '<div style="margin-top:8px;font-size:.74rem;color:#c2ccd5;"><span style="color:#a3adb7;text-transform:uppercase;letter-spacing:.05em;font-weight:700;font-size:.64rem;">National Doctrine</span><br>Balanced command structure with standard logistics and defensive readiness.</div>';
+        playBtn.disabled = false;
+        playBtn.textContent = 'Assume Command of ' + c.name;
+      }
+
+      function renderCityPanel() {
+        if (phase !== PHASE.PLAY || !selectedCityId || !cities[selectedCityId]) { cityPanel.style.display = 'none'; return; }
+        var city = cities[selectedCityId];
+        cityPanel.style.display = 'block';
+        cityTitle.textContent = city.name;
+        var ownerLabel = city.owner === 'player' ? 'Your city' : city.owner === 'enemy' ? 'Enemy city' : 'Neutral city';
+        cityDesc.textContent = ownerLabel + (city.isCapital ? ' · Capital' : '');
+        cityStats.innerHTML = 'Garrison: <strong class="num">' + fmt(city.garrison) + '</strong> · Defense: <strong class="num">x' + city.defense.toFixed(1) + '</strong> · Income: <strong class="num">+$' + city.income + '/s</strong>' + (city.captureProgress > 0 ? '<br>Capture progress: <strong class="num">' + Math.floor(city.captureProgress) + '%</strong>' : '');
+        var canBuild = city.owner === 'player';
+        createBrigadeBtn.disabled = !canBuild;
+        brigadeNameInput.disabled = !canBuild;
+        brigadeTypeInput.disabled = !canBuild;
+        brigadeSizeInput.disabled = !canBuild;
+        updateCreateCostText();
+        renderQueue();
+      }
+
+      function updateCreateCostText() {
+        var type = brigadeTypeInput.value;
+        var size = clamp(parseInt(brigadeSizeInput.value || '150', 10) || 150, 50, 500);
+        var cost = brigadeCost(type, size);
+        var p = getDayPhase(game.daySeconds);
+        var adjTime = Math.ceil(cost.time / p.prod);
+        createCostText.textContent = 'Cost: ' + money(cost.money) + ' · ' + fmt(cost.manpower) + ' manpower · ' + adjTime + 's';
+      }
+
+      function renderQueue() {
+        var cityQueues = queues.filter(function (q) { return q.cityId === selectedCityId; });
+        if (!cityQueues.length) { queueList.innerHTML = '<div class="hint">No active production.</div>'; return; }
+        queueList.innerHTML = cityQueues.map(function (q) {
+          var pct = clamp(((q.total - q.remaining) / q.total) * 100, 0, 100);
+          return '<div class="item"><div class="item-head"><div class="item-name">' + q.label + '</div><div class="pill">' + Math.ceil(q.remaining) + 's</div></div><div class="progress"><span style="width:' + pct + '%"></span></div><div class="timer-text">' + Math.floor(pct) + '% complete</div></div>';
+        }).join('');
+      }
+
+      function renderBrigadePanel() {
+        var playerBrigades = Object.keys(brigades).map(function (id) { return brigades[id]; }).filter(function (b) { return b.owner === 'player'; });
+        brigadeList.innerHTML = playerBrigades.length ? playerBrigades.map(function (b) {
+          var sel = b.id === selectedBrigadeId;
+          return '<div class="item" style="border-color:' + (sel ? '#b88b3a' : '#3a424b') + '"><div class="item-head"><div class="item-name">' + b.name + '</div><div class="pill ' + (b.owner==='player'?'player':'') + '">' + b.type + '</div></div><div class="item-sub num">' + fmt(b.troops) + ' personnel · ' + (b.moving ? 'En route' : 'Standing by') + '</div><div class="btn-row"><button class="btn interactive" data-bsel="' + b.id + '">Select</button></div></div>';
+        }).join('') : '<div class="hint">No active units. Deploy a brigade from a friendly city.</div>';
+        brigadeList.querySelectorAll('[data-bsel]').forEach(function (btn) {
+          btn.addEventListener('click', function () { selectBrigade(btn.getAttribute('data-bsel')); });
+        });
+
+        var b = brigades[selectedBrigadeId];
+        if (!b || b.owner !== 'player') {
+          brigadeInfo.innerHTML = 'No unit selected. Select a unit to issue movement or edit orders.';
+          brigadeEditor.style.display = 'none';
+          return;
+        }
+        brigadeInfo.innerHTML = '<strong>' + b.name + '</strong> · ' + b.type + ' · <span class="num">' + fmt(b.troops) + '</span> personnel<br>' + (b.moving ? 'En route to assigned objective' : 'Standing by (click map or enemy city to issue move/attack order)');
+        brigadeEditor.style.display = 'block';
+        editBrigadeName.value = b.name;
+        // merge targets: other player brigades nearby
+        var targets = playerBrigades.filter(function (x) { return x.id !== b.id && distKm(x.latlng, b.latlng) < 120; });
+        mergeTargetSelect.innerHTML = targets.length ? targets.map(function (x) { return '<option value="' + x.id + '">' + x.name + ' (' + fmt(x.troops) + ')</option>'; }).join('') : '<option value="">No nearby brigade</option>';
+      }
+
+      function selectBrigade(id) {
+        selectedBrigadeId = id;
+        Object.keys(brigades).forEach(renderBrigade);
+        renderBrigadePanel();
+      }
+
+      function onBrigadeClick(id) {
+        var b = brigades[id]; if (!b) return;
+        if (b.owner === 'player') { selectBrigade(id); return; }
+        // enemy brigade clicked - if player brigade selected, target it
+        if (selectedBrigadeId && brigades[selectedBrigadeId] && brigades[selectedBrigadeId].owner === 'player') {
+          setBrigadeTarget(selectedBrigadeId, b.latlng, null);
+        }
+      }
+
+      function onCityClick(cityId) {
+        var city = cities[cityId]; if (!city) return;
+        selectedCityId = cityId;
+        renderCityPanel();
+        if (phase === PHASE.PLAY && selectedBrigadeId && brigades[selectedBrigadeId] && brigades[selectedBrigadeId].owner === 'player') {
+          // If clicking own city, don't auto-move unless different? allow move to any city
+          var b = brigades[selectedBrigadeId];
+          if (city.owner !== 'player' || distKm(b.latlng, city.latlng) > 5) {
+            setBrigadeTarget(selectedBrigadeId, city.latlng, cityId);
+          }
+        }
+      }
+
+      function setBrigadeTarget(brigadeId, latlng, cityId) {
+        var b = brigades[brigadeId]; if (!b || b.owner !== 'player') return;
+        b.targetLatLng = L.latLng(latlng[0] || latlng.lat, latlng[1] || latlng.lng);
+        b.targetCityId = cityId || null;
+        b.moving = true;
+        renderBrigade(b);
+        renderBrigadePanel();
+        log(b.name + ' en route to ' + (cityId && cities[cityId] ? cities[cityId].name : 'designated coordinates') + '.');
+      }
+
+      // --- Production ---
+      createBrigadeBtn.addEventListener('click', function () {
+        if (phase !== PHASE.PLAY || !selectedCityId) return;
+        var city = cities[selectedCityId];
+        if (!city || city.owner !== 'player') return;
+        var type = brigadeTypeInput.value;
+        var size = clamp(parseInt(brigadeSizeInput.value || '150', 10) || 150, 50, 500);
+        var cost = brigadeCost(type, size);
+        if (game.treasury < cost.money) { log('Insufficient treasury for deployment.'); return; }
+        if (game.manpower < cost.manpower) { log('Insufficient manpower for deployment.'); return; }
+        var name = (brigadeNameInput.value || '').trim() || (type + ' Unit ' + (Object.keys(brigades).filter(function(id){return brigades[id].owner==='player';}).length + 1));
+        game.treasury -= cost.money;
+        game.manpower -= cost.manpower;
+        var p = getDayPhase(game.daySeconds);
+        var total = Math.ceil(cost.time / p.prod);
+        queues.push({ id: uid(), cityId: city.id, type: 'brigade', name: name, brigadeType: type, size: size, total: total, remaining: total, label: 'Deploy ' + name + ' (' + type + ')' });
+        log('Deployment queued: ' + name + ' at ' + city.name + ' (' + total + 's).');
+        updateHUD(); renderCityPanel();
+      });
+      brigadeTypeInput.addEventListener('change', updateCreateCostText);
+      brigadeSizeInput.addEventListener('input', updateCreateCostText);
+
+      renameBrigadeBtn.addEventListener('click', function () {
+        var b = brigades[selectedBrigadeId]; if (!b) return;
+        var name = (editBrigadeName.value || '').trim();
+        if (!name) return;
+        b.name = name.slice(0,24);
+        renderBrigade(b); renderBrigadePanel();
+      });
+      mergeBrigadeBtn.addEventListener('click', function () {
+        var b = brigades[selectedBrigadeId]; if (!b) return;
+        var targetId = mergeTargetSelect.value;
+        var t = brigades[targetId];
+        if (!t || t.owner !== 'player') return;
+        if (distKm(b.latlng, t.latlng) > 120) { log('Units are too far apart to merge.'); return; }
+        t.troops += b.troops;
+        t.moving = false; t.targetLatLng = null; t.targetCityId = null;
+        removeBrigade(b.id);
+        renderBrigade(t);
+        selectBrigade(t.id);
+        log('Units merged into ' + t.name + '.');
+      });
+      splitBrigadeBtn.addEventListener('click', function () {
+        var b = brigades[selectedBrigadeId]; if (!b) return;
+        var size = clamp(parseInt(splitSizeInput.value || '50', 10) || 50, 25, b.troops - 25);
+        if (b.troops <= 50) { log('Unit is too small to split.'); return; }
+        b.troops -= size;
+        var nb = createBrigade({ name: b.name + ' B', type: b.type, owner: 'player', troops: size, latlng: [b.latlng.lat + 0.2, b.latlng.lng + 0.2] });
+        renderBrigade(b);
+        renderBrigadePanel();
+        log('Detached ' + size + ' personnel into ' + nb.name + '.');
+      });
+      cancelMoveBtn.addEventListener('click', function () {
+        var b = brigades[selectedBrigadeId]; if (!b) return;
+        b.moving = false; b.targetLatLng = null; b.targetCityId = null;
+        renderBrigade(b); renderBrigadePanel();
+      });
+
+      // --- Selection / start ---
+      function onCountryClick(code) {
+        if (phase !== PHASE.PLAY) {
+          selectedCountryCode = code;
+          renderSelection();
+          refreshStyles();
+        }
+      }
+      playBtn.addEventListener('click', function () {
+        if (!selectedCountryCode || !countries[selectedCountryCode]) return;
+        startGame(selectedCountryCode);
+      });
+      cancelSelectBtn.addEventListener('click', function () { selectedCountryCode = null; renderSelection(); refreshStyles(); });
+
+      function startGame(code) {
+        playerCode = code;
+        phase = PHASE.PLAY;
+        selectionPanel.style.display = 'none';
+        cityPanel.style.display = 'block';
+        var c = countries[code];
+        c.owner = 'player';
+        c.cityIds.forEach(function (id) { cities[id].owner = 'player'; cities[id].garrison = Math.max(cities[id].garrison, 220); updateCityMarker(cities[id]); });
+        // Seed a few enemies
+        var codes = Object.keys(countries).filter(function (x) { return x !== code; });
+        for (var i = 0; i < Math.min(10, codes.length); i++) {
+          var ec = countries[codes[Math.floor(Math.random()*codes.length)]];
+          ec.owner = 'enemy';
+          ec.cityIds.forEach(function (id) { cities[id].owner = 'enemy'; updateCityMarker(cities[id]); });
+        }
+        hudFlag.textContent = flagEmoji(c.cca2);
+        hudNation.textContent = c.name;
+        game.treasury = 5000; game.manpower = 1200;
+        recalcIncome();
+        updateHUD();
+        renderCityPanel();
+        renderBrigadePanel();
+        log('Command established in ' + c.name + '.');
+        refreshStyles();
+      }
+
+      function recalcIncome() {
+        var inc = 0;
+        Object.keys(cities).forEach(function (id) { if (cities[id].owner === 'player') inc += cities[id].income; });
+        game.income = inc;
+      }
+
+      function updateHUD() {
+        hudTreasury.textContent = money(game.treasury);
+        hudIncome.textContent = '+$' + fmt(game.income) + ' / sec';
+        hudManpower.textContent = fmt(game.manpower);
+        var owned = 0;
+        Object.keys(countries).forEach(function (c) { if (countries[c].owner === 'player') owned++; });
+        var pct = totalCountries ? (owned / totalCountries * 100) : 0;
+        hudControl.textContent = pct.toFixed(1) + '%';
+        hudOwned.textContent = owned + ' territories';
+        pauseBtn.classList.toggle('active', game.paused);
+        s1Btn.classList.toggle('active', !game.paused && game.speed === 1);
+        s2Btn.classList.toggle('active', !game.paused && game.speed === 2);
+        s3Btn.classList.toggle('active', !game.paused && game.speed === 3);
+        updateDayNightVisual();
+      }
+
+      pauseBtn.addEventListener('click', function(){ game.paused=!game.paused; updateHUD(); });
+      s1Btn.addEventListener('click', function(){ game.paused=false; game.speed=1; updateHUD(); });
+      s2Btn.addEventListener('click', function(){ game.paused=false; game.speed=2; updateHUD(); });
+      s3Btn.addEventListener('click', function(){ game.paused=false; game.speed=3; updateHUD(); });
+
+      // --- Hangar / R&D ---
+      var hangarFilter = 'all';
+      var hangarLogs = [];
+      var hangarItems = [
+        { id:'tanks', cat:'armor', name:'Main Battle Tanks', desc:'Armored vehicle program requiring research before assembly.', researchTime:30, produceTime:24, produceLabel:'Assemble Tank', researchLabel:'Research Tanks', produceCost:600, produceManpower:80, produceYield:1, stockKey:'tanks', unit:'units' },
+        { id:'equipment', cat:'equipment', name:'Combat Equipment Sets', desc:'Standardized gear kits for field personnel and logistics.', researchTime:20, produceTime:14, produceLabel:'Procure Gear', researchLabel:'Research Equipment', produceCost:220, produceManpower:20, produceYield:5, stockKey:'equipment', unit:'sets' },
+        { id:'personnel', cat:'personnel', name:'Personnel Readiness', desc:'Training pipeline for soldiers and support personnel.', researchTime:18, produceTime:12, produceLabel:'Train Personnel', researchLabel:'Establish Training Program', produceCost:180, produceManpower:0, produceYield:25, stockKey:'personnel', unit:'personnel' },
+        { id:'ammunition', cat:'ammunition', name:'Munitions Supply', desc:'Ammunition development and controlled production for operations.', researchTime:16, produceTime:10, produceLabel:'Produce Munitions', researchLabel:'Develop Ammunition', produceCost:150, produceManpower:10, produceYield:40, stockKey:'ammo', unit:'rounds' }
+      ];
+      var hangarState = {};
+      hangarItems.forEach(function (it) {
+        hangarState[it.id] = { researched: false, researchRemaining: 0, researchTotal: 0, produceRemaining: 0, produceTotal: 0, researching: false, producing: false, stock: 0 };
+      });
+
+      function hangarLogAdd(msg) {
+        hangarLogs.unshift({ t: formatClock(game.daySeconds, game.day), msg: msg });
+        hangarLogs = hangarLogs.slice(0, 12);
+        renderHangarLog();
+      }
+      function renderHangarLog() {
+        if (!hangarLog) return;
+        hangarLog.innerHTML = hangarLogs.length ? hangarLogs.map(function (e) {
+          return '<div class="log-entry hangar-flash"><div class="time">' + e.t + '</div><div>' + e.msg + '</div></div>';
+        }).join('') : '<div class="hint">No hangar activity recorded.</div>';
+      }
+      function hangarStatus(it, st) {
+        if (st.researching) return { text: 'Researching', cls: 'researching' };
+        if (st.producing) return { text: 'In Production / Supply', cls: 'producing' };
+        if (st.researched && st.stock > 0) return { text: 'Ready / Stocked', cls: 'ready' };
+        if (st.researched) return { text: 'Researched', cls: 'ready' };
+        return { text: 'Locked / Unresearched', cls: 'locked' };
+      }
+      function currentHangarOp() {
+        for (var i = 0; i < hangarItems.length; i++) {
+          var it = hangarItems[i], st = hangarState[it.id];
+          if (st.researching) return it.name + ' — Research in progress';
+          if (st.producing) return it.name + ' — Production in progress';
+        }
+        return 'No active operation selected.';
+      }
+      function currentHangarMeta() {
+        for (var i = 0; i < hangarItems.length; i++) {
+          var it = hangarItems[i], st = hangarState[it.id];
+          if (st.researching) return Math.ceil(st.researchRemaining) + 's remaining · ' + Math.floor(((st.researchTotal-st.researchRemaining)/st.researchTotal)*100) + '% complete';
+          if (st.producing) return Math.ceil(st.produceRemaining) + 's remaining · ' + Math.floor(((st.produceTotal-st.produceRemaining)/st.produceTotal)*100) + '% complete';
+        }
+        return 'Standby. Select an action to begin.';
+      }
+      function renderHangar() {
+        if (!hangarGrid) return;
+        var items = hangarItems.filter(function (it) { return hangarFilter === 'all' || it.cat === hangarFilter; });
+        hangarGrid.innerHTML = items.map(function (it) {
+          var st = hangarState[it.id];
+          var status = hangarStatus(it, st);
+          var researchPct = st.researchTotal ? ((st.researchTotal - st.researchRemaining) / st.researchTotal) * 100 : (st.researched ? 100 : 0);
+          var producePct = st.produceTotal ? ((st.produceTotal - st.produceRemaining) / st.produceTotal) * 100 : 0;
+          var canResearch = !st.researched && !st.researching && !st.producing;
+          var canProduce = st.researched && !st.researching && !st.producing;
+          var produceLabel = it.produceLabel;
+          return '' +
+            '<div class="hangar-item" data-hangar-item="' + it.id + '">' +
+              '<div class="hangar-item-head"><div><h4>' + it.name + '</h4></div><span class="status-pill ' + status.cls + '">' + status.text + '</span></div>' +
+              '<div class="desc">' + it.desc + '</div>' +
+              '<div class="hangar-actions">' +
+                '<button class="btn ' + (canResearch ? 'warn' : '') + ' interactive" data-hangar-action="research" data-id="' + it.id + '" ' + (canResearch ? '' : 'disabled') + '>' + it.researchLabel + '</button>' +
+                '<button class="btn ' + (canProduce ? 'good' : '') + ' interactive" data-hangar-action="produce" data-id="' + it.id + '" ' + (canProduce ? '' : 'disabled') + '>' + produceLabel + '</button>' +
+              '</div>' +
+              '<div class="hangar-progress"><div class="k" style="margin-bottom:4px;">Research</div><div class="bar"><span style="width:' + researchPct + '%"></span></div><div class="meta">' + (st.researching ? Math.ceil(st.researchRemaining) + 's remaining' : (st.researched ? 'Complete' : 'Not started')) + '</div></div>' +
+              '<div class="hangar-progress"><div class="k" style="margin-bottom:4px;">Production / Supply</div><div class="bar green"><span style="width:' + producePct + '%"></span></div><div class="meta">' + (st.producing ? Math.ceil(st.produceRemaining) + 's remaining' : ('Stock: ' + fmt(st.stock) + ' ' + it.unit)) + '</div></div>' +
+            '</div>';
+        }).join('');
+
+        hangarGrid.querySelectorAll('[data-hangar-action]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-id');
+            var action = btn.getAttribute('data-hangar-action');
+            if (action === 'research') startHangarResearch(id);
+            if (action === 'produce') startHangarProduction(id);
+          });
+        });
+
+        stockTanks.textContent = fmt(hangarState.tanks.stock);
+        stockEquipment.textContent = fmt(hangarState.equipment.stock);
+        stockPersonnel.textContent = fmt(hangarState.personnel.stock);
+        stockAmmo.textContent = fmt(hangarState.ammo.stock);
+        hangarCurrentOp.textContent = currentHangarOp();
+        hangarCurrentMeta.textContent = currentHangarMeta();
+      }
+
+      function startHangarResearch(id) {
+        var it = hangarItems.find(function (x) { return x.id === id; });
+        var st = hangarState[id];
+        if (!it || !st) return;
+        if (phase !== PHASE.PLAY) { hangarLogAdd(it.name + ': research unavailable — assume command of a nation first.'); renderHangar(); return; }
+        if (st.researched || st.researching || st.producing) { hangarLogAdd(it.name + ': research action blocked by current state.'); renderHangar(); return; }
+        st.researching = true;
+        st.researchTotal = it.researchTime;
+        st.researchRemaining = it.researchTime;
+        hangarLogAdd('Research initiated: ' + it.name + ' (' + it.researchTime + 's baseline).');
+        renderHangar();
+      }
+
+      function startHangarProduction(id) {
+        var it = hangarItems.find(function (x) { return x.id === id; });
+        var st = hangarState[id];
+        if (!it || !st) return;
+        if (phase !== PHASE.PLAY) { hangarLogAdd(it.name + ': production unavailable — assume command of a nation first.'); renderHangar(); return; }
+        if (!st.researched) { hangarLogAdd(it.name + ': production blocked — research prerequisite not met.'); renderHangar(); return; }
+        if (st.researching || st.producing) { hangarLogAdd(it.name + ': action blocked — another operation is already in progress.'); renderHangar(); return; }
+        if (game.treasury < it.produceCost) { hangarLogAdd(it.name + ': production blocked — insufficient treasury (' + money(it.produceCost) + ' required).'); renderHangar(); return; }
+        if (game.manpower < it.produceManpower) { hangarLogAdd(it.name + ': production blocked — insufficient manpower (' + fmt(it.produceManpower) + ' required).'); renderHangar(); return; }
+        game.treasury -= it.produceCost;
+        game.manpower -= it.produceManpower;
+        updateHUD();
+        st.producing = true;
+        st.produceTotal = it.produceTime;
+        st.produceRemaining = it.produceTime;
+        hangarLogAdd('Production queued: ' + it.produceLabel + ' — ' + it.name + ' (' + it.produceTime + 's baseline).');
+        renderHangar();
+      }
+
+      function updateHangar(dtReal) {
+        var visible = hangarOverlay.classList.contains('visible');
+        if (game.paused) return;
+        var dt = dtReal * game.speed;
+        var phaseInfo = getDayPhase(game.daySeconds);
+        var changed = false;
+        hangarItems.forEach(function (it) {
+          var st = hangarState[it.id];
+          if (st.researching) {
+            st.researchRemaining -= dt * phaseInfo.prod;
+            if (st.researchRemaining <= 0) {
+              st.researching = false; st.researched = true; st.researchRemaining = 0;
+              hangarLogAdd('Research complete: ' + it.name + ' is now available for production.');
+            }
+            changed = true;
+          } else if (st.producing) {
+            st.produceRemaining -= dt * phaseInfo.prod;
+            if (st.produceRemaining <= 0) {
+              st.producing = false; st.produceRemaining = 0; st.stock += it.produceYield;
+              if (it.stockKey === 'personnel') { game.manpower += it.produceYield; updateHUD(); }
+              hangarLogAdd('Production complete: +' + fmt(it.produceYield) + ' ' + it.unit + ' (' + it.name + ').');
+            }
+            changed = true;
+          }
+        });
+        if (changed || visible) renderHangar();
+      }
+
+      openHangarBtn.addEventListener('click', function () {
+        hangarOverlay.classList.add('visible');
+        hangarOverlay.setAttribute('aria-hidden', 'false');
+        renderHangar();
+        renderHangarLog();
+      });
+      closeHangarBtn.addEventListener('click', function () {
+        hangarOverlay.classList.remove('visible');
+        hangarOverlay.setAttribute('aria-hidden', 'true');
+      });
+      hangarOverlay.addEventListener('click', function (e) { if (e.target === hangarOverlay) { hangarOverlay.classList.remove('visible'); hangarOverlay.setAttribute('aria-hidden', 'true'); } });
+      hangarFilters.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-filter]');
+        if (!btn) return;
+        hangarFilter = btn.getAttribute('data-filter');
+        hangarFilters.querySelectorAll('.filter-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        renderHangar();
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && hangarOverlay.classList.contains('visible')) { hangarOverlay.classList.remove('visible'); hangarOverlay.setAttribute('aria-hidden', 'true'); } });
+
+      // --- Game loop ---
+      function tick(dtReal) {
+        if (phase === PHASE.PLAY) updateHangar(dtReal);
+        if (phase !== PHASE.PLAY || game.paused) return;
+        var dt = dtReal * game.speed;
+        // Day/night: 480s real at 1x = 86400 game seconds
+        var gameSecondsPerReal = 86400 / DAY_LENGTH;
+        game.daySeconds += dt * gameSecondsPerReal;
+        while (game.daySeconds >= 86400) { game.daySeconds -= 86400; game.day += 1; log('Day ' + game.day + ' begins.'); }
+
+        var phaseInfo = getDayPhase(game.daySeconds);
+
+        // Economy tick (per real second scaled)
+        game.treasury += game.income * dt;
+        game.manpower += (5 + game.income * 0.02) * dt;
+
+        // Production queues
+        for (var i = queues.length - 1; i >= 0; i--) {
+          var q = queues[i];
+          q.remaining -= dt * phaseInfo.prod;
+          if (q.remaining <= 0) {
+            var city = cities[q.cityId];
+            if (q.type === 'brigade' && city) {
+              var b = createBrigade({ name: q.name, type: q.brigadeType, owner: 'player', troops: q.size, latlng: [city.latlng[0] || city.latlng.lat, (city.latlng[1] || city.latlng.lng) + 0.3] });
+              log(q.name + ' deployed and ready at ' + city.name + '.');
+              if (!selectedBrigadeId) selectBrigade(b.id);
+            }
+            queues.splice(i, 1);
+          }
+        }
+
+        // Brigade movement and combat
+        Object.keys(brigades).forEach(function (id) {
+          var b = brigades[id];
+          if (!b.moving || !b.targetLatLng) return;
+          var speedKmh = brigadeSpeed(b.type) * phaseInfo.move; // km per game-hour
+          var kmPerGameSec = speedKmh / 3600;
+          var kmPerRealSec = kmPerGameSec * gameSecondsPerReal;
+          var stepKm = kmPerRealSec * dt;
+          var d = distKm(b.latlng, b.targetLatLng);
+          if (d <= Math.max(2, stepKm)) {
+            b.latlng = L.latLng(b.targetLatLng.lat, b.targetLatLng.lng);
+            b.moving = false;
+            renderBrigade(b);
+            if (b.targetCityId && cities[b.targetCityId]) {
+              handleBrigadeArrivesCity(b, cities[b.targetCityId]);
+            }
+          } else {
+            var ratio = stepKm / d;
+            b.latlng = L.latLng(
+              b.latlng.lat + (b.targetLatLng.lat - b.latlng.lat) * ratio,
+              b.latlng.lng + (b.targetLatLng.lng - b.latlng.lng) * ratio
+            );
+            renderBrigade(b);
+          }
+        });
+
+        // Sieges
+        Object.keys(cities).forEach(function (id) {
+          var city = cities[id];
+          if (city.owner === 'player') return;
+          // find player brigades near city
+          var attackers = Object.keys(brigades).map(function(bid){return brigades[bid];}).filter(function(b){
+            return b.owner === 'player' && !b.moving && distKm(b.latlng, city.latlng) < 8;
+          });
+          if (!attackers.length) { city.captureProgress = Math.max(0, city.captureProgress - dt * 5); return; }
+          var atkPower = attackers.reduce(function(sum,b){ return sum + b.troops; }, 0) * phaseInfo.atk;
+          var defPower = city.garrison * city.defense * 1.1;
+          // combat over time
+          var dmgToCity = Math.max(0, (atkPower - defPower * 0.6) * 0.002 * dt);
+          var dmgToAttackers = Math.max(0, defPower * 0.0015 * dt);
+          city.captureProgress = clamp(city.captureProgress + dmgToCity, 0, 100);
+          // distribute damage
+          attackers.forEach(function(b){ b.troops = Math.max(0, b.troops - dmgToAttackers / attackers.length); });
+          // remove destroyed brigades
+          attackers.forEach(function(b){ if (b.troops < 20) { log(b.name + ' was lost during operations at ' + city.name + '.'); removeBrigade(b.id); } else { renderBrigade(b); } });
+          if (city.captureProgress >= 100 && city.garrison <= 20) {
+            captureCity(city, 'player');
+          } else if (city.captureProgress > 50) {
+            city.garrison = Math.max(0, city.garrison - dt * 2);
+          }
+        });
+
+        updateHUD();
+        if (selectedCityId) renderCityPanel();
+        renderBrigadePanel();
+      }
+
+      function handleBrigadeArrivesCity(b, city) {
+        if (b.owner === 'player' && city.owner !== 'player') {
+          log(b.name + ' arrived at ' + city.name + ' and began siege.');
+          city.siegeBy = b.id;
+        } else {
+          log(b.name + ' arrived at ' + city.name + '.');
+        }
+        renderBrigadePanel();
+        if (selectedCityId === city.id) renderCityPanel();
+      }
+
+      function captureCity(city, owner) {
+        city.owner = owner;
+        city.captureProgress = 0;
+        city.garrison = 120;
+        updateCityMarker(city);
+        log(city.name + ' captured!');
+        // Check country control: if capital captured, take country
+        var country = countries[city.countryCode];
+        var cap = country.cityIds.map(function(id){return cities[id];}).find(function(c){return c.isCapital;});
+        if (cap && cap.owner === owner) {
+          country.owner = owner;
+          country.cityIds.forEach(function(id){ if (cities[id].owner !== owner) { cities[id].owner = owner; cities[id].captureProgress = 0; updateCityMarker(cities[id]); } });
+          log(country.name + ' is now under your control!');
+          refreshStyles();
+        }
+        recalcIncome();
+        updateHUD();
+      }
+
+      // --- Map interactions ---
+      function styleFor(feature) {
+        var c = ensureCountry(feature);
+        var code = c ? c.code : '';
+        var fill = '#7a8794', op = 0.14, stroke = 'rgba(210,218,226,0.45)', w = 0.9;
+        if (phase === PHASE.PLAY && c) {
+          if (c.owner === 'player') { fill = '#365c43'; op = 0.30; stroke = 'rgba(170,196,178,0.85)'; }
+          else if (c.owner === 'enemy') { fill = '#7d322b'; op = 0.24; stroke = 'rgba(196,156,152,0.75)'; }
+        }
+        if (phase === PHASE.SELECT && selectedCountryCode === code) { fill = '#9c7832'; op = 0.38; stroke = '#c4a45a'; w = 2.0; }
+        return { renderer: canvasRenderer, color: stroke, weight: w, opacity: 1, fillColor: fill, fillOpacity: op, interactive: true, smoothFactor: 0.8 };
+      }
+      function refreshStyles() { if (countriesLayer) countriesLayer.eachLayer(function (l) { countriesLayer.resetStyle(l); }); }
+
+      function onEachCountry(feature, layer) {
+        var c = ensureCountry(feature);
+        if (!c) return;
+        createCitiesForFeature(feature, layer);
+        layer.on({
+          click: function (e) {
+            L.DomEvent.stopPropagation(e);
+            if (phase === PHASE.SELECT) { onCountryClick(c.code); return; }
+            // if brigade selected, move to clicked point
+            if (selectedBrigadeId && brigades[selectedBrigadeId] && brigades[selectedBrigadeId].owner === 'player') {
+              // find nearest city in that country
+              var nearest = null, nd = Infinity;
+              c.cityIds.forEach(function (id) {
+                var city = cities[id];
+                var d = distKm(e.latlng, city.latlng);
+                if (d < nd) { nd = d; nearest = city; }
+              });
+              if (nearest && nd < 120) setBrigadeTarget(selectedBrigadeId, nearest.latlng, nearest.id);
+              else setBrigadeTarget(selectedBrigadeId, e.latlng, null);
+            }
+          },
+          contextmenu: function (e) { L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e); if (phase === PHASE.SELECT) onCountryClick(c.code); },
+          mouseover: function (e) { if (phase === PHASE.SELECT && selectedCountryCode !== c.code) e.target.setStyle({ weight: 1.8, fillOpacity: 0.28, color: 'rgba(255,255,255,0.9)' }); },
+          mouseout: function (e) { if (countriesLayer) countriesLayer.resetStyle(e.target); if (phase === PHASE.SELECT && selectedCountryCode === c.code) refreshStyles(); }
+        });
+      }
+
+      map.on('click', function (e) {
+        if (phase === PHASE.PLAY && selectedBrigadeId && brigades[selectedBrigadeId] && brigades[selectedBrigadeId].owner === 'player') {
+          // move to empty point if no country handler caught it? country click handles; this is fallback
+        }
+      });
+
+      // --- Load map ---
+      fetch('https://cdn.jsdelivr.net/gh/johan/world.geo.json/countries.geo.json')
+        .then(function (r) { if (!r.ok) throw new Error('load'); return r.json(); })
+        .then(function (data) {
+          (data.features || []).forEach(ensureCountry);
+          totalCountries = Object.keys(countries).length;
+          countriesLayer = L.geoJSON(data, { renderer: canvasRenderer, style: styleFor, smoothFactor: 0.8, onEachFeature: onEachCountry }).addTo(map);
+          addCityMarkers();
+          renderSelection(); renderBrigadePanel(); renderLogs(); updateHUD();
+        })
+        .catch(function (err) { console.error(err); selectionInfo.textContent = 'Failed to load map data. Reload.'; });
+
+      // --- Animation loop ---
+      var last = performance.now();
+      function frame(now) {
+        var dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        tick(dt);
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      setTimeout(function () { map.invalidateSize(); clampToBounds(); }, 250);
+    })();
+  </script>
+</body>
+</html>
