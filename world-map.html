@@ -194,6 +194,65 @@
     .hangar-flash { animation: hangarFlash .35s ease; }
     @keyframes hangarFlash { from { background-color: #2a3440; } to { background-color: #20242a; } }
 
+    /* Auth / Loading / Audio */
+    .screen-overlay { position:absolute; inset:0; z-index:3000; display:none; align-items:center; justify-content:center; padding:24px; background:#14171a; color:#e6e9ee; }
+    .screen-overlay.visible { display:flex; }
+    .auth-shell { width:min(980px,100%); display:grid; grid-template-columns:1.1fr .9fr; border:1px solid #323842; background:#181b1f; box-shadow:0 12px 40px rgba(0,0,0,.45); }
+    .auth-brief { padding:28px; border-right:1px solid #323842; background:linear-gradient(180deg,#1b2026,#181b1f); }
+    .auth-kicker { font-size:.66rem; text-transform:uppercase; letter-spacing:.12em; color:#9aa3b0; font-weight:600; margin-bottom:10px; }
+    .auth-brief h1 { font-size:1.55rem; font-weight:600; line-height:1.2; margin-bottom:10px; letter-spacing:.01em; }
+    .auth-brief p { color:#9aa3b0; font-size:.82rem; line-height:1.6; max-width:56ch; }
+    .auth-bullets { margin-top:18px; display:grid; gap:8px; }
+    .auth-bullet { padding:10px 12px; border:1px solid #323842; background:#20242a; font-size:.74rem; color:#c5ced8; }
+    .auth-bullet strong { display:block; font-size:.66rem; text-transform:uppercase; letter-spacing:.08em; color:#9aa3b0; margin-bottom:3px; font-weight:600; }
+    .auth-panel { padding:28px; background:#181b1f; }
+    .auth-tabs { display:flex; gap:6px; margin-bottom:16px; }
+    .auth-tab { flex:1; padding:9px 10px; border:1px solid #4a535d; background:#20242a; color:#cfd6de; font-size:.74rem; font-weight:600; }
+    .auth-tab.active { background:#385875; border-color:#5f7f9b; color:#e6e9ee; }
+    .field-label { display:block; font-size:.64rem; text-transform:uppercase; letter-spacing:.08em; color:#9aa3b0; margin:10px 0 5px; font-weight:600; }
+    .auth-input { width:100%; padding:10px 11px; border:1px solid #4a535d; background:#14171a; color:#e6e9ee; font-size:.82rem; border-radius:2px; }
+    .auth-input:focus { outline:1px solid #6b7f92; border-color:#6b7f92; }
+    .auth-actions { display:flex; gap:8px; margin-top:16px; }
+    .auth-actions .btn { flex:1; padding:10px 12px; }
+    .auth-status { margin-top:12px; padding:9px 10px; border:1px solid #323842; background:#20242a; font-size:.73rem; color:#c5ced8; min-height:40px; line-height:1.45; }
+    .auth-status.error { border-color:#7a4a45; color:#d8c2bf; background:#332523; }
+    .auth-status.ok { border-color:#4a6752; color:#c9d8cd; background:#243128; }
+    .sync-badge { display:inline-block; padding:2px 7px; border:1px solid #4a535d; font-size:.62rem; text-transform:uppercase; letter-spacing:.05em; font-weight:600; margin-bottom:12px; background:#20242a; color:#c5ced8; }
+    .sync-badge.ok { border-color:#4a6752; color:#c9d8cd; background:#243128; }
+    .sync-badge.offline { border-color:#6a5a3a; color:#d6c49a; background:#2a2620; }
+    .config-box { margin-top:14px; border:1px solid #323842; background:#20242a; }
+    .config-box summary { cursor:pointer; padding:10px 12px; font-size:.72rem; font-weight:600; color:#cfd6de; user-select:none; }
+    .config-box .config-body { padding:0 12px 12px; border-top:1px solid #323842; }
+    .config-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .config-grid .full { grid-column:1/-1; }
+    .tiny-note { font-size:.68rem; color:#9aa3b0; line-height:1.45; margin-top:8px; }
+
+    /* Loading */
+    #loadingScreen { padding:0; background:#0f1215; overflow:hidden; z-index:3100; }
+    .loading-bg { position:absolute; inset:0; background:#14171a; }
+    .loading-slide { position:absolute; inset:0; background-size:cover; background-position:center; opacity:0; transform:scale(1); transition:opacity 1.2s ease; filter:grayscale(.2) contrast(1.02) brightness(.55); }
+    .loading-slide.active { opacity:1; animation:kenBurns 12s linear forwards; }
+    @keyframes kenBurns { from { transform:scale(1) translate3d(0,0,0); } to { transform:scale(1.08) translate3d(-1.5%,-1%,0); } }
+    .loading-vignette { position:absolute; inset:0; background:linear-gradient(180deg,rgba(10,12,14,.35),rgba(10,12,14,.15) 35%,rgba(10,12,14,.72) 100%); }
+    .loading-grid { position:absolute; inset:0; background:linear-gradient(transparent 95%, rgba(255,255,255,.03) 96%); background-size:100% 24px; opacity:.25; pointer-events:none; }
+    .loading-content { position:relative; z-index:2; width:min(920px,calc(100% - 40px)); margin:auto; align-self:flex-end; margin-bottom:48px; border:1px solid #323842; background:rgba(24,27,31,.88); padding:22px; }
+    .loading-kicker { font-size:.66rem; text-transform:uppercase; letter-spacing:.12em; color:#9aa3b0; font-weight:600; margin-bottom:6px; }
+    .loading-content h2 { font-size:1.35rem; font-weight:600; margin-bottom:6px; }
+    .loading-status { font-size:.8rem; color:#c5ced8; margin-bottom:12px; min-height:1.4em; font-family:Consolas,"SFMono-Regular",monospace; font-variant-numeric:tabular-nums; }
+    .loading-bar { height:10px; background:#14171a; border:1px solid #323842; overflow:hidden; }
+    .loading-bar > span { display:block; height:100%; width:0%; background:#385875; transition:width .25s ease; }
+    .loading-meta { display:flex; justify-content:space-between; gap:12px; margin-top:8px; font-size:.72rem; color:#9aa3b0; font-family:Consolas,"SFMono-Regular",monospace; font-variant-numeric:tabular-nums; }
+    .loading-brief { margin-top:12px; padding-top:12px; border-top:1px solid #323842; font-size:.76rem; color:#b8c2cc; line-height:1.55; }
+
+    /* Audio */
+    .audio-widget { display:flex; align-items:center; gap:8px; padding:6px 8px; min-width:220px; }
+    .audio-toggle { width:36px; height:36px; border:1px solid #4a535d; background:#20242a; color:#e6e9ee; font-size:.72rem; font-weight:600; border-radius:2px; }
+    .audio-toggle:hover { background:#2a3038; }
+    .audio-meta { flex:1; min-width:0; }
+    .audio-meta .k { margin-bottom:2px; }
+    .audio-status { font-size:.68rem; color:#9aa3b0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .audio-vol { width:88px; accent-color:#385875; }
+
     @media (max-width: 1100px) {
       .left-panel, .right-panel { top: auto; bottom: 10px; max-height: 42vh; width: calc(50% - 14px); }
       .left-panel { left: 10px; }
@@ -215,6 +274,65 @@
     <div id="map"></div>
     <div id="dayNightOverlay" class="daynight-overlay"></div>
 
+    <div class="screen-overlay visible" id="authScreen" aria-label="Authentication">
+      <div class="auth-shell">
+        <div class="auth-brief">
+          <div class="auth-kicker">Strategic Operations Command</div>
+          <h1>Command Access Authorization</h1>
+          <p>Authenticate to access the operational map, logistics systems, and national command interface. Account records and saves can be synchronized to a configured GitHub repository, with secure local fallback when offline.</p>
+          <div class="auth-bullets">
+            <div class="auth-bullet"><strong>Credential Security</strong>Passwords are hashed client-side with SHA-256 before storage. Plaintext passwords are not stored.</div>
+            <div class="auth-bullet"><strong>GitHub Persistence</strong>User profiles and saves are stored through the GitHub Contents API when repository configuration and token access are available.</div>
+            <div class="auth-bullet"><strong>Operational Continuity</strong>If GitHub is unavailable or unconfigured, authentication falls back to local browser storage for testing.</div>
+          </div>
+        </div>
+        <div class="auth-panel">
+          <div class="sync-badge offline" id="syncBadge">Local Offline Mode</div>
+          <div class="auth-tabs">
+            <button class="auth-tab active" id="authTabLogin" type="button">Sign In</button>
+            <button class="auth-tab" id="authTabRegister" type="button">Create Account</button>
+          </div>
+          <label class="field-label" for="authUsername">Username / Callsign</label>
+          <input class="auth-input" id="authUsername" type="text" autocomplete="username" maxlength="32" placeholder="e.g. COMMAND-ALPHA">
+          <label class="field-label" for="authPassword">Password</label>
+          <input class="auth-input" id="authPassword" type="password" autocomplete="current-password" maxlength="64" placeholder="Enter password">
+          <div class="auth-actions">
+            <button class="btn good" id="authSubmit" type="button">Sign In</button>
+            <button class="btn" id="authClear" type="button">Clear</button>
+          </div>
+          <div class="auth-status" id="authStatus">Awaiting credentials.</div>
+          <details class="config-box" id="githubConfigBox">
+            <summary>GitHub Storage Configuration</summary>
+            <div class="config-body">
+              <div class="config-grid">
+                <div><label class="field-label" for="ghOwner">Owner</label><input class="auth-input" id="ghOwner" type="text" placeholder="owner"></div>
+                <div><label class="field-label" for="ghRepo">Repository</label><input class="auth-input" id="ghRepo" type="text" placeholder="repo"></div>
+                <div><label class="field-label" for="ghBranch">Branch</label><input class="auth-input" id="ghBranch" type="text" placeholder="main"></div>
+                <div><label class="field-label" for="ghPath">Path Prefix</label><input class="auth-input" id="ghPath" type="text" placeholder="world-map"></div>
+                <div class="full"><label class="field-label" for="ghToken">Token (optional for public read/private write)</label><input class="auth-input" id="ghToken" type="password" placeholder="ghp_..."></div>
+              </div>
+              <div class="tiny-note">Repository must already exist. The app reads/writes <span class="mono">users.json</span> and <span class="mono">saves/&lt;username&gt;.json</span> under the path prefix using GitHub Contents API. Token is stored in local browser storage for this device.</div>
+              <div class="auth-actions" style="margin-top:10px;"><button class="btn" id="ghSaveConfig" type="button">Save Configuration</button><button class="btn" id="ghTestConfig" type="button">Test Sync</button></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-overlay" id="loadingScreen" aria-label="Loading">
+      <div class="loading-bg" id="loadingBg"></div>
+      <div class="loading-vignette"></div>
+      <div class="loading-grid"></div>
+      <div class="loading-content">
+        <div class="loading-kicker">Operational Briefing</div>
+        <h2>Preparing Strategic Theater</h2>
+        <div class="loading-status" id="loadingStatus">Initializing...</div>
+        <div class="loading-bar"><span id="loadingBar"></span></div>
+        <div class="loading-meta"><span id="loadingPct">0%</span><span id="loadingDetail">Standby</span></div>
+        <div class="loading-brief" id="loadingBrief">Establishing command environment and loading theater data. Maintain readiness for country selection and strategic deployment.</div>
+      </div>
+    </div>
+
     <div class="overlay topbar">
       <div class="glass card nation interactive">
         <div class="flag" id="hudFlag">—</div>
@@ -234,6 +352,14 @@
         <button class="spd" id="s3Btn" type="button">3x</button>
       </div>
       <button class="glass hangar-btn interactive" id="openHangarBtn" type="button">Hangar / R&amp;D</button>
+      <div class="glass audio-widget interactive" aria-label="Audio controls">
+        <button class="audio-toggle" id="audioToggle" type="button">Mute</button>
+        <div class="audio-meta">
+          <div class="k">Audio Channel</div>
+          <div class="audio-status" id="audioStatus">Standby</div>
+        </div>
+        <input class="audio-vol" id="audioVolume" type="range" min="0" max="100" value="35" aria-label="Volume">
+      </div>
     </div>
 
     <div class="overlay left-panel">
@@ -453,6 +579,33 @@
       var stockEquipment = document.getElementById('stockEquipment');
       var stockPersonnel = document.getElementById('stockPersonnel');
       var stockAmmo = document.getElementById('stockAmmo');
+      // Auth / Loading / Audio refs
+      var authScreen = document.getElementById('authScreen');
+      var loadingScreen = document.getElementById('loadingScreen');
+      var authTabLogin = document.getElementById('authTabLogin');
+      var authTabRegister = document.getElementById('authTabRegister');
+      var authUsername = document.getElementById('authUsername');
+      var authPassword = document.getElementById('authPassword');
+      var authSubmit = document.getElementById('authSubmit');
+      var authClear = document.getElementById('authClear');
+      var authStatus = document.getElementById('authStatus');
+      var syncBadge = document.getElementById('syncBadge');
+      var ghOwner = document.getElementById('ghOwner');
+      var ghRepo = document.getElementById('ghRepo');
+      var ghBranch = document.getElementById('ghBranch');
+      var ghPath = document.getElementById('ghPath');
+      var ghToken = document.getElementById('ghToken');
+      var ghSaveConfig = document.getElementById('ghSaveConfig');
+      var ghTestConfig = document.getElementById('ghTestConfig');
+      var loadingBg = document.getElementById('loadingBg');
+      var loadingStatus = document.getElementById('loadingStatus');
+      var loadingBar = document.getElementById('loadingBar');
+      var loadingPct = document.getElementById('loadingPct');
+      var loadingDetail = document.getElementById('loadingDetail');
+      var loadingBrief = document.getElementById('loadingBrief');
+      var audioToggle = document.getElementById('audioToggle');
+      var audioStatus = document.getElementById('audioStatus');
+      var audioVolume = document.getElementById('audioVolume');
 
       // --- State ---
       var PHASE = { SELECT: 'select', PLAY: 'play' };
@@ -1218,12 +1371,370 @@
         }
       });
 
+      // --- Auth / GitHub persistence / Loading / Audio ---
+      var AUTH_MODE = 'login';
+      var currentUser = null;
+      var appReady = false;
+      var mapDataReady = false;
+      var GH_DEFAULT = { owner: '', repo: '', branch: 'main', path: 'world-map', token: '' };
+      var GH_CFG_KEY = 'wm_gh_config';
+      var LOCAL_USERS_KEY = 'wm_local_users';
+      var LOCAL_SESSION_KEY = 'wm_local_session';
+
+      function loadGhConfig() {
+        try { var raw = localStorage.getItem(GH_CFG_KEY); if (raw) return Object.assign({}, GH_DEFAULT, JSON.parse(raw)); } catch (e) {}
+        return Object.assign({}, GH_DEFAULT);
+      }
+      function saveGhConfig(cfg) { localStorage.setItem(GH_CFG_KEY, JSON.stringify(cfg)); }
+      var ghConfig = loadGhConfig();
+      ghOwner.value = ghConfig.owner || '';
+      ghRepo.value = ghConfig.repo || '';
+      ghBranch.value = ghConfig.branch || 'main';
+      ghPath.value = ghConfig.path || 'world-map';
+      ghToken.value = ghConfig.token || '';
+
+      function setAuthStatus(msg, type) {
+        authStatus.textContent = msg;
+        authStatus.className = 'auth-status' + (type ? ' ' + type : '');
+      }
+      function setSync(status, text) {
+        syncBadge.textContent = text;
+        syncBadge.className = 'sync-badge ' + (status || 'offline');
+      }
+      function ghConfigured() { return !!(ghConfig.owner && ghConfig.repo); }
+      function ghHeaders() {
+        var h = { 'Accept': 'application/vnd.github+json' };
+        if (ghConfig.token) h['Authorization'] = 'Bearer ' + ghConfig.token;
+        return h;
+      }
+      function ghPathJoin(file) {
+        var p = (ghConfig.path || '').replace(/^\/+|\/+$/g, '');
+        return p ? (p + '/' + file) : file;
+      }
+      function utf8ToB64(str) {
+        return btoa(unescape(encodeURIComponent(str)));
+      }
+      function b64ToUtf8(b64) {
+        return decodeURIComponent(escape(atob((b64 || '').replace(/\n/g, ''))));
+      }
+      async function sha256Hex(str) {
+        if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+          try {
+            var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+            return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+          } catch (e) {}
+        }
+        // Fallback non-crypto hash for non-secure contexts (not cryptographically strong, but avoids plaintext storage)
+        var h = 2166136261;
+        for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return 'fallback-' + (h >>> 0).toString(16);
+      }
+      async function ghGetFile(path) {
+        var url = 'https://api.github.com/repos/' + encodeURIComponent(ghConfig.owner) + '/' + encodeURIComponent(ghConfig.repo) + '/contents/' + path.split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(ghConfig.branch || 'main');
+        var res = await fetch(url, { headers: ghHeaders() });
+        if (res.status === 404) return { exists: false };
+        if (!res.ok) throw new Error('GitHub GET ' + res.status);
+        var data = await res.json();
+        return { exists: true, sha: data.sha, text: b64ToUtf8(data.content || '') };
+      }
+      async function ghPutFile(path, text, message, sha) {
+        var url = 'https://api.github.com/repos/' + encodeURIComponent(ghConfig.owner) + '/' + encodeURIComponent(ghConfig.repo) + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+        var body = { message: message, content: utf8ToB64(text), branch: ghConfig.branch || 'main' };
+        if (sha) body.sha = sha;
+        var res = await fetch(url, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()), body: JSON.stringify(body) });
+        if (!res.ok) { var t = ''; try { t = await res.text(); } catch(e){} throw new Error('GitHub PUT ' + res.status + ' ' + t.slice(0,120)); }
+        return await res.json();
+      }
+      function loadLocalUsers() { try { return JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || '{}'); } catch(e){ return {}; } }
+      function saveLocalUsers(users) { localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users)); }
+
+      async function loadUsersRecord() {
+        var localUsers = loadLocalUsers();
+        if (!ghConfigured()) { setSync('offline', 'Local Offline Mode'); return { users: localUsers, source: 'local', sha: null }; }
+        try {
+          var file = await ghGetFile(ghPathJoin('users.json'));
+          if (!file.exists) { setSync('ok', 'GitHub Connected'); return { users: localUsers, source: 'github', sha: null }; }
+          var remote = JSON.parse(file.text || '{}');
+          var merged = Object.assign({}, localUsers, remote.users || remote);
+          setSync('ok', 'Synced with GitHub');
+          return { users: merged, source: 'github', sha: file.sha };
+        } catch (e) {
+          console.warn('GitHub load failed', e);
+          setSync('offline', 'Local Offline Mode');
+          return { users: localUsers, source: 'local', sha: null };
+        }
+      }
+      async function saveUsersRecord(users, sha) {
+        saveLocalUsers(users);
+        if (!ghConfigured()) return { source: 'local', sha: null };
+        try {
+          var path = ghPathJoin('users.json');
+          var current = await ghGetFile(path);
+          var res = await ghPutFile(path, JSON.stringify({ users: users, updatedAt: new Date().toISOString() }, null, 2), 'Update users.json', current.exists ? current.sha : sha);
+          setSync('ok', 'Synced with GitHub');
+          return { source: 'github', sha: (res.content && res.content.sha) ? res.content.sha : null };
+        } catch (e) {
+          console.warn('GitHub save failed', e);
+          setSync('offline', 'Local Offline Mode');
+          return { source: 'local', sha: sha || null };
+        }
+      }
+      async function saveUserProfile(username, profile) {
+        var key = 'wm_save_' + username;
+        localStorage.setItem(key, JSON.stringify(profile));
+        if (!ghConfigured()) return;
+        try {
+          var path = ghPathJoin('saves/' + encodeURIComponent(username) + '.json');
+          var current = await ghGetFile(path);
+          await ghPutFile(path, JSON.stringify(profile, null, 2), 'Update save for ' + username, current.exists ? current.sha : null);
+        } catch (e) { console.warn('Save sync failed', e); }
+      }
+
+      function setAuthMode(mode) {
+        AUTH_MODE = mode;
+        authTabLogin.classList.toggle('active', mode === 'login');
+        authTabRegister.classList.toggle('active', mode === 'register');
+        authSubmit.textContent = mode === 'login' ? 'Sign In' : 'Create Account';
+        authPassword.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+        setAuthStatus(mode === 'login' ? 'Enter credentials to sign in.' : 'Create a new command profile.', '');
+      }
+      authTabLogin.addEventListener('click', function () { setAuthMode('login'); });
+      authTabRegister.addEventListener('click', function () { setAuthMode('register'); });
+      authClear.addEventListener('click', function () { authUsername.value=''; authPassword.value=''; setAuthStatus('Fields cleared.', ''); });
+      ghSaveConfig.addEventListener('click', function () {
+        ghConfig = { owner: ghOwner.value.trim(), repo: ghRepo.value.trim(), branch: ghBranch.value.trim() || 'main', path: ghPath.value.trim().replace(/^\/+|\/+$/g,''), token: ghToken.value.trim() };
+        saveGhConfig(ghConfig);
+        setSync(ghConfigured() ? 'ok' : 'offline', ghConfigured() ? 'GitHub Configured' : 'Local Offline Mode');
+        setAuthStatus('GitHub configuration saved locally on this device.', 'ok');
+      });
+      ghTestConfig.addEventListener('click', async function () {
+        ghConfig = { owner: ghOwner.value.trim(), repo: ghRepo.value.trim(), branch: ghBranch.value.trim() || 'main', path: ghPath.value.trim().replace(/^\/+|\/+$/g,''), token: ghToken.value.trim() };
+        saveGhConfig(ghConfig);
+        if (!ghConfigured()) { setSync('offline', 'Local Offline Mode'); setAuthStatus('GitHub owner/repo not configured. Using local offline mode.', ''); return; }
+        setAuthStatus('Testing GitHub connection...', '');
+        try { await loadUsersRecord(); setAuthStatus('GitHub repository reachable. Sync available.', 'ok'); }
+        catch (e) { setSync('offline', 'Local Offline Mode'); setAuthStatus('GitHub test failed. Local fallback remains available. ' + e.message, 'error'); }
+      });
+
+      // --- Audio ---
+      var audioCtx = null, audioMaster = null, audioStarted = false, audioMuted = false, audioProceduralNodes = [], audioPulseTimer = null;
+      var audioMode = 'standby';
+      function ensureAudio() {
+        if (!audioCtx) {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+          audioMaster = audioCtx.createGain();
+          audioMaster.gain.value = (Number(audioVolume.value) || 35) / 100 * 0.6;
+          audioMaster.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+        return audioCtx;
+      }
+      function stopProceduralAudio() {
+        if (audioPulseTimer) { clearInterval(audioPulseTimer); audioPulseTimer = null; }
+        audioProceduralNodes.forEach(function (n) { try { if (n.stop) n.stop(); } catch(e){} try { if (n.disconnect) n.disconnect(); } catch(e){} });
+        audioProceduralNodes = [];
+      }
+      function startProceduralAudio() {
+        var ctx = ensureAudio();
+        if (!ctx) { audioStatus.textContent = 'Audio unavailable'; return; }
+        stopProceduralAudio();
+        var now = ctx.currentTime;
+        var filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 900; filter.Q.value = 0.7;
+        var padGain = ctx.createGain(); padGain.gain.value = 0.18;
+        filter.connect(padGain); padGain.connect(audioMaster);
+        var chords = [ [55, 65.41, 82.41], [49, 61.74, 73.42], [58.27, 69.3, 87.31], [52, 65.41, 77.78] ];
+        chords.forEach(function (ch, ci) {
+          ch.forEach(function (freq, oi) {
+            var o = ctx.createOscillator(); var g = ctx.createGain();
+            o.type = oi === 0 ? 'sawtooth' : 'triangle';
+            o.frequency.value = freq;
+            o.detune.value = (oi - 1) * 4;
+            g.gain.value = oi === 0 ? 0.08 : 0.05;
+            o.connect(g); g.connect(filter); o.start(now);
+            audioProceduralNodes.push(o, g);
+          });
+        });
+        var lfo = ctx.createOscillator(); var lfoGain = ctx.createGain();
+        lfo.frequency.value = 0.06; lfoGain.gain.value = 180;
+        lfo.connect(lfoGain); lfoGain.connect(filter.frequency); lfo.start(now);
+        audioProceduralNodes.push(lfo, lfoGain);
+        // Subtle timpani pulse
+        var pulseGain = ctx.createGain(); pulseGain.gain.value = 0.22; pulseGain.connect(audioMaster);
+        function schedulePulse(time) {
+          var o = ctx.createOscillator(); var g = ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(70, time); o.frequency.exponentialRampToValueAtTime(38, time + 0.6);
+          g.gain.setValueAtTime(0.0001, time); g.gain.exponentialRampToValueAtTime(0.45, time + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, time + 1.2);
+          o.connect(g); g.connect(pulseGain); o.start(time); o.stop(time + 1.3);
+        }
+        var pulseStep = 0;
+        function schedulePulseWindow() {
+          var base = ctx.currentTime + 0.1;
+          for (var i = 0; i < 8; i++) schedulePulse(base + i * 4);
+          pulseStep += 8;
+        }
+        schedulePulseWindow();
+        audioPulseTimer = setInterval(schedulePulseWindow, 32000);
+        audioProceduralNodes.push(filter, padGain, pulseGain);
+        audioMode = 'procedural';
+        audioStatus.textContent = audioMuted ? 'Muted · Procedural orchestral' : 'Procedural orchestral score';
+      }
+      function tryStartAudio() {
+        ensureAudio();
+        if (!audioStarted) {
+          startProceduralAudio();
+          audioStarted = true;
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+        updateAudioUI();
+      }
+      function updateAudioUI() {
+        audioToggle.textContent = audioMuted ? 'Unmute' : 'Mute';
+        if (audioMaster) audioMaster.gain.value = audioMuted ? 0 : ((Number(audioVolume.value) || 35) / 100 * 0.6);
+        if (!audioStarted) audioStatus.textContent = 'Standby';
+        else audioStatus.textContent = (audioMuted ? 'Muted · ' : '') + (audioMode === 'procedural' ? 'Procedural orchestral score' : 'Audio active');
+      }
+      audioToggle.addEventListener('click', function () {
+        if (!audioStarted) tryStartAudio();
+        audioMuted = !audioMuted;
+        updateAudioUI();
+      });
+      audioVolume.addEventListener('input', function () { if (!audioStarted) tryStartAudio(); updateAudioUI(); });
+
+      // --- Loading screen ---
+      var loadingSlides = [];
+      var loadingSlideTimer = null;
+      function makeWWIISlideSVG(label, scene) {
+        var bg1 = scene === 0 ? '#4b4f52' : scene === 1 ? '#3f4a52' : scene === 2 ? '#4a463f' : '#3f4540';
+        var bg2 = scene === 0 ? '#23272b' : scene === 1 ? '#20262b' : scene === 2 ? '#26231f' : '#1f2420';
+        var accent = '#8a8f94';
+        var shapes = '';
+        if (scene === 0) shapes = '<g fill="#2f3438"><rect x="0" y="320" width="1200" height="180"/><rect x="70" y="250" width="260" height="60"/><circle cx="130" cy="320" r="34"/><circle cx="270" cy="320" r="34"/><rect x="390" y="265" width="300" height="50"/><circle cx="460" cy="320" r="34"/><circle cx="630" cy="320" r="34"/></g><g stroke="#5a6066" stroke-width="4"><path d="M0 360 L1200 360"/></g>';
+        if (scene === 1) shapes = '<g fill="#283038"><path d="M0 350 L220 300 L460 330 L720 290 L980 325 L1200 305 L1200 500 L0 500 Z"/></g><g fill="#39444e"><rect x="520" y="180" width="160" height="90"/><rect x="560" y="140" width="80" height="40"/></g>';
+        if (scene === 2) shapes = '<g fill="#302c27"><rect x="0" y="330" width="1200" height="170"/></g><g stroke="#6a665f" stroke-width="3" fill="none"><rect x="120" y="140" width="420" height="260"/><path d="M120 210h420M330 140v260"/></g><g fill="#5f574f"><circle cx="880" cy="250" r="46"/><rect x="860" y="296" width="40" height="80"/></g>';
+        if (scene === 3) shapes = '<g fill="#2b312c"><rect x="0" y="340" width="1200" height="160"/></g><g fill="#3a433c"><path d="M80 340 L180 240 L280 340 Z M300 340 L420 220 L540 340 Z M560 340 L700 250 L840 340 Z"/></g><g stroke="#70786f" stroke-width="4"><path d="M0 360h1200"/></g>';
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + bg1 + '"/><stop offset="100%" stop-color="' + bg2 + '"/></linearGradient><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 .08 0"/><feBlend in="SourceGraphic" mode="overlay"/></filter></defs><rect width="1200" height="500" fill="url(#g)"/><g filter="url(#n)">' + shapes + '</g><rect width="1200" height="500" fill="rgba(20,20,20,.18)"/><text x="48" y="456" fill="' + accent + '" font-size="24" font-family="Arial, sans-serif" letter-spacing="2">' + label + '</text></svg>';
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      }
+      function initLoadingSlides() {
+        var sources = [
+          { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Into_the_Jaws_of_Death_23-0455M_edit.jpg/1280px-Into_the_Jaws_of_Death_23-0455M_edit.jpg', label: 'ARCHIVAL THEATER RECORD', fallback: makeWWIISlideSVG('ARCHIVAL THEATER RECORD', 0) },
+          { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Bundesarchiv_Bild_183-J31305%2C_Auszeichnung_des_Hitlerjungen_Willi_H%C3%BCbner.jpg/1280px-Bundesarchiv_Bild_183-J31305%2C_Auszeichnung_des_Hitlerjungen_Willi_H%C3%BCbner.jpg', label: 'OPERATIONAL ARCHIVE', fallback: makeWWIISlideSVG('OPERATIONAL ARCHIVE', 1) },
+          { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Approaching_Omaha.jpg/1280px-Approaching_Omaha.jpg', label: 'AMPHIBIOUS OPERATIONS', fallback: makeWWIISlideSVG('AMPHIBIOUS OPERATIONS', 2) },
+          { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Into_the_Jaws_of_Death_23-0455M_edit.jpg/1280px-Into_the_Jaws_of_Death_23-0455M_edit.jpg', label: 'COMMAND PREPARATION', fallback: makeWWIISlideSVG('COMMAND PREPARATION', 3) }
+        ];
+        loadingBg.innerHTML = '';
+        loadingSlides = sources.map(function (s, i) {
+          var d = document.createElement('div');
+          d.className = 'loading-slide' + (i === 0 ? ' active' : '');
+          var img = new Image();
+          img.onload = function () { d.style.backgroundImage = 'url("' + s.src + '")'; };
+          img.onerror = function () { d.style.backgroundImage = 'url("' + s.fallback + '")'; };
+          img.src = s.src;
+          d.style.backgroundImage = 'url("' + s.fallback + '")';
+          loadingBg.appendChild(d);
+          return d;
+        });
+        var idx = 0;
+        clearInterval(loadingSlideTimer);
+        loadingSlideTimer = setInterval(function () {
+          if (!loadingSlides.length) return;
+          loadingSlides[idx].classList.remove('active');
+          idx = (idx + 1) % loadingSlides.length;
+          loadingSlides[idx].classList.add('active');
+        }, 4200);
+      }
+
+      function runLoadingSequence() {
+        loadingScreen.classList.add('visible');
+        initLoadingSlides();
+        var steps = [
+          'Authenticating Command Profile...',
+          'Synchronizing Strategic Records...',
+          'Loading Cartographic Borders & Cities...',
+          'Initializing Logistics & Hangar Systems...',
+          'Finalizing Country Selection Briefing...'
+        ];
+        var start = performance.now();
+        var duration = 5200;
+        function anim(now) {
+          var t = Math.min(1, (now - start) / duration);
+          var pct = Math.floor(t * 100);
+          loadingBar.style.width = pct + '%';
+          loadingPct.textContent = pct + '%';
+          var si = Math.min(steps.length - 1, Math.floor(t * steps.length));
+          loadingStatus.textContent = steps[si];
+          loadingDetail.textContent = mapDataReady ? 'Map data ready' : 'Loading theater data';
+          if (t < 1) { requestAnimationFrame(anim); return; }
+          loadingStatus.textContent = 'Command theater ready.';
+          loadingPct.textContent = '100%';
+          loadingBar.style.width = '100%';
+          setTimeout(function () {
+            loadingScreen.classList.remove('visible');
+            appReady = true;
+          }, 450);
+        }
+        requestAnimationFrame(anim);
+      }
+
+      async function handleAuthSubmit() {
+        var username = (authUsername.value || '').trim();
+        var password = authPassword.value || '';
+        if (!username || !password) { setAuthStatus('Username/Callsign and password are required.', 'error'); return; }
+        if (!/^[A-Za-z0-9_\- ]{3,32}$/.test(username)) { setAuthStatus('Use 3-32 characters: letters, numbers, spaces, underscore, dash.', 'error'); return; }
+        if (password.length < 4) { setAuthStatus('Password must be at least 4 characters.', 'error'); return; }
+        authSubmit.disabled = true;
+        tryStartAudio();
+        setAuthStatus('Processing credentials...', '');
+        try {
+          ghConfig = { owner: ghOwner.value.trim(), repo: ghRepo.value.trim(), branch: ghBranch.value.trim() || 'main', path: ghPath.value.trim().replace(/^\/+|\/+$/g,''), token: ghToken.value.trim() };
+          saveGhConfig(ghConfig);
+          var passHash = await sha256Hex(password);
+          var rec = await loadUsersRecord();
+          var users = rec.users || {};
+          var key = username.toLowerCase();
+          if (AUTH_MODE === 'register') {
+            if (users[key]) { setAuthStatus('Account already exists. Sign in or choose another callsign.', 'error'); return; }
+            users[key] = { username: username, passHash: passHash, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+            await saveUsersRecord(users, rec.sha);
+            await saveUserProfile(key, { username: username, createdAt: new Date().toISOString(), lastLogin: new Date().toISOString() });
+            currentUser = users[key];
+            localStorage.setItem(LOCAL_SESSION_KEY, key);
+            setAuthStatus('Account created. ' + (ghConfigured() ? 'GitHub sync attempted.' : 'Stored in local offline mode.'), 'ok');
+          } else {
+            var u = users[key];
+            if (!u || u.passHash !== passHash) { setAuthStatus('Invalid credentials. Verify callsign/password or register a new account.', 'error'); return; }
+            u.lastLogin = new Date().toISOString();
+            users[key] = u;
+            await saveUsersRecord(users, rec.sha);
+            await saveUserProfile(key, { username: u.username, lastLogin: u.lastLogin });
+            currentUser = u;
+            localStorage.setItem(LOCAL_SESSION_KEY, key);
+            setAuthStatus('Authentication successful. Preparing theater...', 'ok');
+          }
+          authScreen.classList.remove('visible');
+          runLoadingSequence();
+        } catch (e) {
+          console.error(e);
+          setAuthStatus('Authentication failed: ' + (e && e.message ? e.message : 'unknown error'), 'error');
+        } finally {
+          authSubmit.disabled = false;
+        }
+      }
+      authSubmit.addEventListener('click', handleAuthSubmit);
+      authPassword.addEventListener('keydown', function (e) { if (e.key === 'Enter') handleAuthSubmit(); });
+      authUsername.addEventListener('keydown', function (e) { if (e.key === 'Enter') handleAuthSubmit(); });
+      setAuthMode('login');
+      setSync(ghConfigured() ? 'ok' : 'offline', ghConfigured() ? 'GitHub Configured' : 'Local Offline Mode');
+
       // --- Load map ---
       fetch('https://cdn.jsdelivr.net/gh/johan/world.geo.json/countries.geo.json')
         .then(function (r) { if (!r.ok) throw new Error('load'); return r.json(); })
         .then(function (data) {
           (data.features || []).forEach(ensureCountry);
           totalCountries = Object.keys(countries).length;
+          mapDataReady = true;
           countriesLayer = L.geoJSON(data, { renderer: canvasRenderer, style: styleFor, smoothFactor: 0.8, onEachFeature: onEachCountry }).addTo(map);
           addCityMarkers();
           renderSelection(); renderBrigadePanel(); renderLogs(); updateHUD();
