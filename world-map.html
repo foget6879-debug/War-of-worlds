@@ -245,7 +245,7 @@
     .loading-brief { margin-top:12px; padding-top:12px; border-top:1px solid #323842; font-size:.76rem; color:#b8c2cc; line-height:1.55; }
 
     /* Audio */
-    .audio-widget { display:flex; align-items:center; gap:8px; padding:6px 8px; min-width:220px; }
+    .audio-widget { position:fixed; top:86px; right:14px; z-index:3200; display:flex; align-items:center; gap:8px; padding:8px 10px; min-width:240px; background:#181b1f; border:1px solid #323842; box-shadow:0 4px 16px rgba(0,0,0,.28); pointer-events:auto; }
     .audio-toggle { width:36px; height:36px; border:1px solid #4a535d; background:#20242a; color:#e6e9ee; font-size:.72rem; font-weight:600; border-radius:2px; }
     .audio-toggle:hover { background:#2a3038; }
     .audio-meta { flex:1; min-width:0; }
@@ -266,6 +266,9 @@
       .right-panel { bottom: 8px; top: auto; }
       .hangar-overlay { padding: 8px; }
       .hangar-grid, .readout-stats { grid-template-columns: 1fr; }
+      .audio-widget { top: auto; bottom: 8px; right: 8px; min-width: 0; width: calc(100vw - 16px); max-width: 320px; }
+      .auth-shell { grid-template-columns: 1fr; }
+      .auth-brief { border-right: none; border-bottom: 1px solid #323842; }
     }
   </style>
 </head>
@@ -333,6 +336,15 @@
       </div>
     </div>
 
+    <div class="audio-widget" aria-label="Audio controls">
+      <button class="audio-toggle" id="audioToggle" type="button">Music: ON</button>
+      <div class="audio-meta">
+        <div class="k">Music</div>
+        <div class="audio-status" id="audioStatus">Standby</div>
+      </div>
+      <input class="audio-vol" id="audioVolume" type="range" min="0" max="100" value="35" aria-label="Volume">
+    </div>
+
     <div class="overlay topbar">
       <div class="glass card nation interactive">
         <div class="flag" id="hudFlag">—</div>
@@ -352,14 +364,6 @@
         <button class="spd" id="s3Btn" type="button">3x</button>
       </div>
       <button class="glass hangar-btn interactive" id="openHangarBtn" type="button">Hangar / R&amp;D</button>
-      <div class="glass audio-widget interactive" aria-label="Audio controls">
-        <button class="audio-toggle" id="audioToggle" type="button">Mute</button>
-        <div class="audio-meta">
-          <div class="k">Audio Channel</div>
-          <div class="audio-status" id="audioStatus">Standby</div>
-        </div>
-        <input class="audio-vol" id="audioVolume" type="range" min="0" max="100" value="35" aria-label="Volume">
-      </div>
     </div>
 
     <div class="overlay left-panel">
@@ -1518,7 +1522,7 @@
 
       // --- Audio ---
       var audioCtx = null, audioMaster = null, audioStarted = false, audioMuted = false, audioProceduralNodes = [], audioPulseTimer = null;
-      var audioMode = 'standby';
+      var audioMode = 'standby', audioEl = null, audioFileTried = false;
       function ensureAudio() {
         if (!audioCtx) {
           var Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1580,20 +1584,59 @@
         audioMode = 'procedural';
         audioStatus.textContent = audioMuted ? 'Muted · Procedural orchestral' : 'Procedural orchestral score';
       }
+      function syncAudioVolume() {
+        var v = (Number(audioVolume.value) || 35) / 100;
+        if (audioMaster) audioMaster.gain.value = audioMuted ? 0 : (v * 0.6);
+        if (audioEl) audioEl.volume = audioMuted ? 0 : Math.min(1, v);
+      }
+      function startLocalAudioIfAvailable() {
+        if (audioFileTried) return;
+        audioFileTried = true;
+        var candidates = ['audio/war-thunder-theme.mp3', 'audio/war-thunder-theme.ogg', 'war-thunder-theme.mp3', 'war-thunder-theme.ogg', 'audio/theme.mp3', 'audio/theme.ogg'];
+        var idx = 0;
+        function tryNext() {
+          if (idx >= candidates.length) { if (!audioStarted) { startProceduralAudio(); audioStarted = true; updateAudioUI(); } return; }
+          var src = candidates[idx++];
+          var el = new Audio(src);
+          el.loop = true;
+          el.preload = 'auto';
+          el.volume = audioMuted ? 0 : Math.min(1, (Number(audioVolume.value) || 35) / 100);
+          var onCan = function () {
+            el.removeEventListener('canplay', onCan);
+            el.removeEventListener('error', onErr);
+            if (audioStarted && audioMode === 'file') return;
+            stopProceduralAudio();
+            if (audioEl) { try { audioEl.pause(); } catch(e){} }
+            audioEl = el;
+            audioMode = 'file';
+            audioStarted = true;
+            el.play().then(function(){ updateAudioUI(); }).catch(function(){ try { el.pause(); } catch(e){} audioEl = null; audioMode='standby'; audioStarted=false; startProceduralAudio(); audioStarted=true; updateAudioUI(); });
+          };
+          var onErr = function () { el.removeEventListener('canplay', onCan); el.removeEventListener('error', onErr); tryNext(); };
+          el.addEventListener('canplay', onCan);
+          el.addEventListener('error', onErr);
+          el.load();
+        }
+        tryNext();
+      }
       function tryStartAudio() {
         ensureAudio();
         if (!audioStarted) {
           startProceduralAudio();
           audioStarted = true;
+          updateAudioUI();
+          startLocalAudioIfAvailable();
         }
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+        syncAudioVolume();
         updateAudioUI();
       }
       function updateAudioUI() {
-        audioToggle.textContent = audioMuted ? 'Unmute' : 'Mute';
-        if (audioMaster) audioMaster.gain.value = audioMuted ? 0 : ((Number(audioVolume.value) || 35) / 100 * 0.6);
+        audioToggle.textContent = audioMuted ? 'Music: OFF' : 'Music: ON';
+        syncAudioVolume();
         if (!audioStarted) audioStatus.textContent = 'Standby';
-        else audioStatus.textContent = (audioMuted ? 'Muted · ' : '') + (audioMode === 'procedural' ? 'Procedural orchestral score' : 'Audio active');
+        else if (audioMode === 'file') audioStatus.textContent = (audioMuted ? 'Muted · ' : '') + 'Orchestral theme';
+        else audioStatus.textContent = (audioMuted ? 'Muted · ' : '') + 'Procedural orchestral score';
       }
       audioToggle.addEventListener('click', function () {
         if (!audioStarted) tryStartAudio();
