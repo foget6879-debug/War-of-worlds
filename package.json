@@ -1,0 +1,11 @@
+{
+  "name": "strategic-operations-map",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Static browser-based strategic operations map (Leaflet + vanilla JS/CSS).",
+  "scripts": {
+    "dev": "npx --yes serve .",
+    "start": "npx --yes serve .",
+    "build": "echo Static project - no build step required"
+  }
+}

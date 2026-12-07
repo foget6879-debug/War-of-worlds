@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="ocean" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141a21"/>
+      <stop offset="0.55" stop-color="#10151b"/>
+      <stop offset="1" stop-color="#0b0f14"/>
+    </linearGradient>
+    <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d242d"/>
+      <stop offset="1" stop-color="#161c24"/>
+    </linearGradient>
+    <radialGradient id="vig" cx="0.5" cy="0.45" r="0.85">
+      <stop offset="0.55" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05070a" stop-opacity="0.55"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#ocean)"/>
+  <path d="M0,620 C180,560 340,640 560,590 C780,540 980,660 1180,610 C1360,565 1480,620 1600,585 L1600,900 L0,900 Z" fill="url(#land)"/>
+  <path d="M0,700 C220,660 420,740 660,700 C900,660 1120,760 1360,715 C1460,692 1540,720 1600,700 L1600,900 L0,900 Z" fill="#171e26"/>
+  <g stroke="#2c3742" stroke-width="1" opacity="0.5">
+    <path d="M0,180 L1600,180"/><path d="M0,360 L1600,360"/><path d="M0,540 L1600,540"/><path d="M0,720 L1600,720"/><path d="M0,860 L1600,860"/>
+  </g>
+  <g stroke="#232b34" stroke-width="1">
+    <path d="M200,0 L200,900"/><path d="M430,0 L430,900"/><path d="M700,0 L700,900"/><path d="M970,0 L970,900"/><path d="M1240,0 L1240,900"/><path d="M1510,0 L1510,900"/>
+  </g>
+  <g fill="#22303c" opacity="0.35">
+    <rect x="90" y="120" width="34" height="22"/><rect x="150" y="150" width="26" height="18"/>
+    <rect x="330" y="90" width="30" height="26"/><rect x="700" y="140" width="40" height="24"/>
+    <rect x="1010" y="80" width="28" height="20"/><rect x="1330" y="120" width="32" height="22"/>
+  </g>
+  <rect width="1600" height="900" fill="url(#vig)"/>
+</svg>
